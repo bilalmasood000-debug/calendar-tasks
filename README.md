@@ -11,16 +11,18 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Without a database, tasks are saved in that browser only.
+Open http://localhost:3000. Without signing in, tasks are saved in that browser only.
 
-## Connect the database
-
-1. Create a project on [Supabase](https://supabase.com).
-2. In its SQL Editor, run the file in `supabase/migrations/`.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
-4. Restart `npm run dev`. A "Sign in" button appears at the top.
+## Accounts and the database
 
 Signed in, tasks sync between devices, and changes made offline are sent later. The rules in the database keep each person's tasks private.
+
+The app uses the Supabase project set in `lib/supabase.ts`. To use another one:
+
+1. Create a project on [Supabase](https://supabase.com).
+2. In its SQL Editor, run the files in `supabase/migrations/` in order.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+4. Restart `npm run dev`.
 
 ## Check your changes
 
