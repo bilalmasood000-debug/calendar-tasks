@@ -29,6 +29,7 @@ npm run build
 | `components/` | The task lists, the calendar views and the details panel |
 | `lib/tasks.ts` | The rules: weeks, ticking off, grouping, times |
 | `lib/calendar.ts` | Calendar rules: dates shown, snapping, overlaps |
+| `lib/occurrences.ts` | Changing or skipping a repeating task once |
 | `lib/prayers.ts` | Prayer times for each city |
 | `lib/place-store.ts` | Which city to use for prayer times |
 | `lib/task-store.ts` | Saving and loading |
@@ -39,6 +40,6 @@ npm run build
 - [x] 1. Task lists
 - [x] 2. Day view with drag to schedule
 - [x] 3. Week and month views
-- [ ] 4. Repeating tasks, with changes to a single day
+- [x] 4. Repeating tasks, with changes to a single day
 - [ ] 5. Login and database
 - [ ] 6. Publish on the web

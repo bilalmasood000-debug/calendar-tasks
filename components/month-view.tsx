@@ -1,4 +1,5 @@
-import { monthGrid, occursOn } from "@/lib/calendar";
+import { monthGrid } from "@/lib/calendar";
+import { isSkipped, taskOn } from "@/lib/occurrences";
 import { DAY_NAMES, WEEK_ORDER, toDateKey, type Task } from "@/lib/tasks";
 
 type Props = {
@@ -12,11 +13,6 @@ const MAX_SHOWN = 2;
 const DAY_END = 1440;
 
 export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
-  const daily = tasks.filter((t) => t.kind === "daily").length;
-  const weekly = tasks
-    .filter((t) => t.kind === "weekly")
-    .sort((a, b) => (a.start ?? DAY_END) - (b.start ?? DAY_END));
-
   return (
     <div className="month">
       {WEEK_ORDER.map((day) => (
@@ -24,7 +20,14 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
       ))}
       {monthGrid(month).map((date) => {
         const key = toDateKey(date);
-        const due = weekly.filter((t) => occursOn(t, date));
+        const daily = tasks.filter(
+          (t) => t.kind === "daily" && !isSkipped(t, date),
+        ).length;
+        const due = tasks
+          .filter((t) => t.kind === "weekly")
+          .map((t) => taskOn(t, date))
+          .filter((t) => t !== null)
+          .sort((a, b) => (a.start ?? DAY_END) - (b.start ?? DAY_END));
         const more = due.length - MAX_SHOWN;
         const classes = [
           "cell",

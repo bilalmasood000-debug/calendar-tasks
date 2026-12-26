@@ -4,7 +4,6 @@ import {
   layOut,
   monthGrid,
   moveTo,
-  occursOn,
   resizeTo,
   timeProgress,
   weekOf,
@@ -13,7 +12,7 @@ import {
 import { createTask, toDateKey, type Task } from "./tasks";
 
 const task = (change: Partial<Task>): Task => ({
-  ...createTask("daily", "Task", "id"),
+  ...createTask("daily", "Task", "id", ""),
   ...change,
 });
 const block = (id: string, start: number, end: number) =>
@@ -59,12 +58,6 @@ describe("scheduling", () => {
     expect(isScheduled(task(times))).toBe(true);
     expect(isScheduled(task({ kind: "weekly", ...times }))).toBe(false);
     expect(isScheduled(task({ kind: "weekly", day: 0, ...times }))).toBe(true);
-  });
-  it("shows weekly tasks only on their day", () => {
-    const sunday = new Date(2026, 11, 27);
-    expect(occursOn(task({ kind: "weekly", day: 0 }), sunday)).toBe(true);
-    expect(occursOn(task({ kind: "weekly", day: 1 }), sunday)).toBe(false);
-    expect(occursOn(task({}), sunday)).toBe(true);
   });
   it("snaps to 15 minutes and stays inside the day", () => {
     expect(moveTo(547, 60)).toEqual({ start: 540, end: 600 });

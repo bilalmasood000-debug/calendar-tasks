@@ -11,10 +11,10 @@ import {
   isScheduled,
   layOut,
   moveTo,
-  occursOn,
   type Placed,
 } from "@/lib/calendar";
 import { useMinutesNow } from "@/lib/clock";
+import { changeOn, isSkipped, taskOn } from "@/lib/occurrences";
 import { usePlace } from "@/lib/place-store";
 import { prayersOn, type Place } from "@/lib/prayers";
 import {
@@ -35,7 +35,9 @@ type Props = {
   /** Time to bring into view. A new object scrolls again. */
   scrollTo: { minutes: number; dateKey: string };
   onPick: (task: Task, dateKey: string) => void;
-  onSchedule: (task: Task, slot: Slot) => void;
+  /** `from` is the day it was on, which a one-off change applies to. */
+  onSchedule: (task: Task, slot: Slot, from: string) => void;
+  onRestore: (task: Task, dateKey: string) => void;
   onOpenDay: (date: Date) => void;
 };
 
@@ -54,10 +56,18 @@ export function CalendarGrid(props: Props) {
   const trayDateKey = dayKeys.includes(todayKey) ? todayKey : dayKeys[0];
   const placing = selected && !isScheduled(selected) ? selected : null;
 
+  // In the week view, "skipped" means a weekly task's whole week.
+  const relevant = tasks.filter(
+    (t) =>
+      (isDay || t.kind === "weekly") &&
+      (!isDay || t.day === null || t.day === days[0].getDay()),
+  );
+  const skipped = relevant.filter((t) => isSkipped(t, days[0]));
   const tray = tasks.filter(
     (t) =>
       !isScheduled(t) &&
-      (!isDay || t.day === null || occursOn(t, days[0]) || t === selected),
+      !skipped.includes(t) &&
+      (!isDay || relevant.includes(t) || t === selected),
   );
 
   useLayoutEffect(() => {
@@ -78,10 +88,8 @@ export function CalendarGrid(props: Props) {
       placing.start !== null && placing.end !== null
         ? placing.end - placing.start
         : DEFAULT_LENGTH;
-    onSchedule(placing, {
-      dateKey,
-      ...moveTo(Math.floor(minutes / 30) * 30, length),
-    });
+    const times = moveTo(Math.floor(minutes / 30) * 30, length);
+    onSchedule(placing, { dateKey, ...times }, dateKey);
   }
 
   return (
@@ -108,6 +116,24 @@ export function CalendarGrid(props: Props) {
                 if (e.pointerType === "mouse") begin(e, task, "new", null);
               }}
               onClick={() => !wasDrop() && onPick(task, trayDateKey)}
+            >
+              {task.title}
+            </button>
+          ))}
+        </div>
+      )}
+      {skipped.length > 0 && (
+        <div className="tray">
+          <span>
+            {isDay
+              ? "Skipped, click to bring back:"
+              : "Skipped this week, click to bring back:"}
+          </span>
+          {skipped.map((task) => (
+            <button
+              key={task.id}
+              className="chip skipped"
+              onClick={() => props.onRestore(task, dayKeys[0])}
             >
               {task.title}
             </button>
@@ -149,7 +175,10 @@ export function CalendarGrid(props: Props) {
           {days.map((date) => {
             const key = toDateKey(date);
             const placed = layOut(
-              tasks.filter(isScheduled).filter((t) => occursOn(t, date)),
+              tasks
+                .map((t) => taskOn(t, date))
+                .filter((t) => t !== null)
+                .filter(isScheduled),
             );
             return (
               <div
@@ -165,6 +194,7 @@ export function CalendarGrid(props: Props) {
                     placed={p}
                     done={isDone(p.task, date)}
                     selected={p.task.id === selected?.id}
+                    changed={changeOn(p.task, date) !== undefined}
                     dragging={p.task.id === preview?.task.id}
                     showDescription={isDay}
                     onPick={() => !wasDrop() && onPick(p.task, key)}
@@ -199,6 +229,8 @@ type BlockProps = {
   placed: Placed;
   done: boolean;
   selected: boolean;
+  /** Has its own time on this day, different from the usual one. */
+  changed: boolean;
   dragging: boolean;
   showDescription: boolean;
   onPick: () => void;
@@ -240,6 +272,7 @@ function Block(props: BlockProps) {
       <b>{task.title}</b>{" "}
       <span>
         {formatTime(task.start)} to {formatTime(task.end)}
+        {props.changed && " (changed)"}
       </span>
       {props.showDescription && length >= 75 && task.description && (
         <span className="description">{task.description}</span>

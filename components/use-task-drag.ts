@@ -23,7 +23,8 @@ const EDGE = 40;
  */
 export function useTaskDrag(
   scroller: RefObject<HTMLDivElement | null>,
-  onDrop: (task: Task, slot: Slot) => void,
+  /** `from` is the day the task was dragged from. */
+  onDrop: (task: Task, slot: Slot, from: string) => void,
 ) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
@@ -49,7 +50,7 @@ export function useTaskDrag(
       task.start !== null && task.end !== null
         ? task.end - task.start
         : DEFAULT_LENGTH;
-    // A daily task has the same time every day, so it stays in its column.
+    // A daily task happens every day anyway, so it stays in its column.
     const canChangeDay =
       mode === "new" || (mode === "move" && task.kind === "weekly");
     let slot: Slot | null = null;
@@ -122,7 +123,7 @@ export function useTaskDrag(
       // The browser sends a click after the drop. It isn't a real click.
       justDropped.current = true;
       setTimeout(() => (justDropped.current = false), 50);
-      if (slot) onDrop(task, slot);
+      if (slot) onDrop(task, slot, dateKey ?? slot.dateKey);
     };
     const onCancel = (e: globalThis.PointerEvent) => {
       if (e.pointerId === pointerId) stop();

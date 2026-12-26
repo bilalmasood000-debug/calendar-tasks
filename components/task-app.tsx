@@ -3,10 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { addDays, isScheduled, weekOf } from "@/lib/calendar";
 import { minutesNow, useTodayKey } from "@/lib/clock";
+import {
+  changeOn,
+  clearChange,
+  periodName,
+  setTimesOnce,
+  setUsualTimes,
+  skipOnce,
+  withTimesFor,
+} from "@/lib/occurrences";
 import { updateTasks, useTasks } from "@/lib/task-store";
 import { formatTime, fromDateKey, toDateKey, type Task } from "@/lib/tasks";
 import { CalendarGrid } from "./calendar-grid";
 import { MonthView } from "./month-view";
+import { ScopeDialog } from "./scope-dialog";
 import { TaskDetails } from "./task-details";
 import { TaskList } from "./task-list";
 import { TimeOverview } from "./time-overview";
@@ -15,6 +25,8 @@ import type { Slot } from "./use-task-drag";
 type View = "tasks" | "day" | "week" | "month";
 /** The date matters because a task is ticked off per day or per week. */
 type Selection = { id: string; dateKey: string };
+/** A repeating task that was dragged, waiting for "this day or every day?" */
+type Move = { task: Task; slot: Slot; from: string };
 type Undo = { message: string; run: () => void };
 
 const VIEWS: { id: View; label: string }[] = [
@@ -57,6 +69,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
     minutes: MORNING,
     dateKey: todayKey,
   });
+  const [pendingMove, setPendingMove] = useState<Move | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const closeDetails = useCallback(() => setSelection(null), []);
 
@@ -103,30 +116,80 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
 
   /** A daily task opens the day, a weekly task opens the week. */
   function openOnCalendar(task: Task) {
-    const inWeek = weekOf(today).find((d) => d.getDay() === task.day);
+    const now = withTimesFor(task, today) ?? task;
+    const inWeek = weekOf(today).find((d) => d.getDay() === now.day);
     const target = task.kind === "weekly" && inWeek ? inWeek : today;
     setSelection({ id: task.id, dateKey: toDateKey(target) });
     show(
       task.kind === "daily" ? "day" : "week",
       target,
-      isScheduled(task) ? task.start : MORNING,
+      isScheduled(now) ? now.start : MORNING,
     );
   }
 
-  function schedule(task: Task, { dateKey, start, end }: Slot) {
+  /** Changes one task, and offers to put back what it replaced. */
+  function changeTask(
+    id: string,
+    message: string,
+    change: (task: Task) => Task,
+  ) {
+    const before = tasks.find((t) => t.id === id);
+    if (!before) return;
+    const apply = (next: (task: Task) => Task) =>
+      updateTasks((all) => all.map((t) => (t.id === id ? next(t) : t)));
+    apply(change);
+    // Only the schedule goes back, so later edits to the text are kept.
+    const { day, start, end, changes } = before;
+    setUndo({
+      message,
+      run: () => apply((t) => ({ ...t, day, start, end, changes })),
+    });
+  }
+
+  function schedule(moved: Task, slot: Slot, from: string) {
+    const task = tasks.find((t) => t.id === moved.id);
+    if (!task) return;
+    if (!isScheduled(task)) applyMove({ task, slot, from }, "usual");
+    else if (changeOn(task, fromDateKey(from))) {
+      applyMove({ task, slot, from }, "once");
+    } else setPendingMove({ task, slot, from });
+  }
+
+  function applyMove({ task, slot, from }: Move, scope: "once" | "usual") {
+    const { dateKey, start, end } = slot;
     const day = task.kind === "weekly" ? fromDateKey(dateKey).getDay() : null;
-    const setTimes = (times: Pick<Task, "day" | "start" | "end">) =>
-      updateTasks((all) =>
-        all.map((t) => (t.id === task.id ? { ...t, ...times } : t)),
-      );
-    setTimes({ day, start, end });
+    const day0 = fromDateKey(from);
+    const times = `${formatTime(start)} to ${formatTime(end)}`;
+    changeTask(
+      task.id,
+      scope === "once"
+        ? `${task.title}: ${times}, only ${periodName(task, day0)}`
+        : `${task.title}: ${times}`,
+      (t) =>
+        scope === "once"
+          ? setTimesOnce(t, day0, { day, start, end })
+          : setUsualTimes(t, { day, start, end }),
+    );
+    setPendingMove(null);
     // On a phone the details would cover the task that was just placed.
     const isPhone = window.matchMedia("(max-width: 680px)").matches;
     setSelection(isPhone ? null : { id: task.id, dateKey });
-    setUndo({
-      message: `${task.title}: ${formatTime(start)} to ${formatTime(end)}`,
-      run: () => setTimes({ day: task.day, start: task.start, end: task.end }),
-    });
+  }
+
+  function skip(task: Task, dateKey: string) {
+    const day = fromDateKey(dateKey);
+    changeTask(
+      task.id,
+      `Skipped ${task.title} for ${periodName(task, day)}`,
+      (t) => skipOnce(t, day),
+    );
+    setSelection(null);
+  }
+
+  function restore(task: Task, dateKey: string) {
+    changeTask(task.id, `${task.title} is back`, (t) =>
+      clearChange(t, fromDateKey(dateKey)),
+    );
   }
 
   function remove(task: Task) {
@@ -184,7 +247,6 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
           <div className="lists">
             <TimeOverview today={today} />
             <div className="columns">
-              {" "}
               {(["daily", "weekly"] as const).map((kind) => (
                 <TaskList
                   key={kind}
@@ -211,6 +273,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
             scrollTo={scrollTo}
             onPick={(task, dateKey) => setSelection({ id: task.id, dateKey })}
             onSchedule={schedule}
+            onRestore={restore}
             onOpenDay={openDay}
           />
         )}
@@ -224,15 +287,24 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
         )}
         {selected && selection && (
           <TaskDetails
-            key={selected.id}
+            key={`${selected.id} ${selection.dateKey}`}
             task={selected}
             date={fromDateKey(selection.dateKey)}
-            focusDescription={view === "tasks"}
+            onCalendar={view !== "tasks"}
+            onSkip={() => skip(selected, selection.dateKey)}
             onClose={closeDetails}
             onDelete={() => remove(selected)}
           />
         )}
       </main>
+      {pendingMove && (
+        <ScopeDialog
+          task={pendingMove.task}
+          date={fromDateKey(pendingMove.from)}
+          onChoose={(scope) => applyMove(pendingMove, scope)}
+          onCancel={() => setPendingMove(null)}
+        />
+      )}
       <div role="status">
         {undo && (
           <div className="toast">

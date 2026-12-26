@@ -3,6 +3,11 @@
 
 export type Kind = "daily" | "weekly";
 
+/** A different time, or no task at all, on one day (or in one week). */
+export type Change =
+  | { skipped: true }
+  | { skipped: false; day: number | null; start: number; end: number };
+
 export type Task = {
   id: string;
   kind: Kind;
@@ -15,6 +20,10 @@ export type Task = {
   end: number | null;
   /** The days (daily) or weeks (weekly) this was ticked off, as YYYY-MM-DD. */
   done: string[];
+  /** One-off changes, under the same keys as `done`. */
+  changes: Record<string, Change>;
+  /** ISO time. Tasks are listed in the order they were added. */
+  createdAt: string;
 };
 
 export const TITLE_MAX = 200;
@@ -71,7 +80,12 @@ export function toggleDone(task: Task, date: Date): Task {
   };
 }
 
-export function createTask(kind: Kind, title: string, id: string): Task {
+export function createTask(
+  kind: Kind,
+  title: string,
+  id: string,
+  createdAt: string,
+): Task {
   return {
     id,
     kind,
@@ -81,6 +95,8 @@ export function createTask(kind: Kind, title: string, id: string): Task {
     start: null,
     end: null,
     done: [],
+    changes: {},
+    createdAt,
   };
 }
 
@@ -158,7 +174,22 @@ export function groupTasks(tasks: Task[], kind: Kind): Group[] {
 const isInt = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
-function isTask(value: unknown): value is Task {
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function isChange(value: unknown): value is Change {
+  if (typeof value !== "object" || value === null) return false;
+  const c = value as Record<string, unknown>;
+  if (c.skipped === true) return true;
+  return (
+    c.skipped === false &&
+    (c.day === null || isInt(c.day, 0, 6)) &&
+    isInt(c.start, 0, 1439) &&
+    isInt(c.end, 1, 1440) &&
+    c.end > c.start
+  );
+}
+
+export function isTask(value: unknown): value is Task {
   if (typeof value !== "object" || value === null) return false;
   const t = value as Record<string, unknown>;
   const timesValid =
@@ -172,7 +203,13 @@ function isTask(value: unknown): value is Task {
     (t.day === null || isInt(t.day, 0, 6)) &&
     timesValid &&
     Array.isArray(t.done) &&
-    t.done.every((k) => typeof k === "string")
+    t.done.every((k) => typeof k === "string") &&
+    typeof t.changes === "object" &&
+    t.changes !== null &&
+    Object.entries(t.changes).every(
+      ([key, change]) => DATE_KEY.test(key) && isChange(change),
+    ) &&
+    typeof t.createdAt === "string"
   );
 }
 
@@ -180,7 +217,14 @@ function isTask(value: unknown): value is Task {
 export function parseSaved(text: string): Task[] | null {
   try {
     const data: unknown = JSON.parse(text);
-    return Array.isArray(data) && data.every(isTask) ? data : null;
+    if (!Array.isArray(data)) return null;
+    // Tasks saved by the first versions have no changes or creation time.
+    const tasks = data.map((task, i) => ({
+      changes: {},
+      createdAt: new Date(i).toISOString(),
+      ...task,
+    }));
+    return tasks.every(isTask) ? tasks : null;
   } catch {
     return null;
   }

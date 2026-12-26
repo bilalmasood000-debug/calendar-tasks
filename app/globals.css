@@ -264,7 +264,7 @@ main {
 .open:hover b {
   color: var(--link);
 }
-.done b {
+.list .done b {
   color: var(--mute);
 }
 aside {
@@ -330,7 +330,7 @@ aside select {
   font-size: 14px;
   margin: 0 0 10px;
 }
-aside .wide {
+.wide {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -339,12 +339,12 @@ aside .wide {
   background: var(--fill);
   color: var(--link);
 }
-aside .primary {
+.wide.primary {
   background: var(--blue);
   color: #fff;
   font-weight: 600;
 }
-aside .danger {
+.wide.danger {
   color: var(--redt);
 }
 .toast {
@@ -821,6 +821,63 @@ nav button[aria-current="page"] {
   line-height: 17px;
   font-weight: 600;
   white-space: nowrap;
+}
+.chip.skipped {
+  background: var(--fill);
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.tick:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.scope {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.scope legend {
+  font-size: 14px;
+  color: var(--mute);
+  padding: 0;
+  margin-bottom: 5px;
+}
+.scope label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+.scope input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+dialog {
+  width: min(340px, calc(100vw - 32px));
+  border: 0;
+  border-radius: 18px;
+  padding: 20px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 20px 60px #00000050;
+}
+dialog::backdrop {
+  background: #0006;
+}
+dialog h2 {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin: 0 0 14px;
+  color: var(--mute);
 }
 @media (max-width: 680px) {
   h1 {

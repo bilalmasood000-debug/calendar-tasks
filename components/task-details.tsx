@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
 import { isScheduled } from "@/lib/calendar";
+import {
+  changeOn,
+  clearChange,
+  periodName,
+  setTimesOnce,
+  setUsualTimes,
+  withTimesFor,
+  type Times,
+} from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
   DAY_NAMES,
@@ -7,7 +16,6 @@ import {
   TITLE_MAX,
   WEEK_ORDER,
   isDone,
-  mondayOf,
   parseTimes,
   toggleDone,
   toTimeInput,
@@ -18,7 +26,9 @@ type Props = {
   task: Task;
   /** The day or week that "Mark as done" applies to. */
   date: Date;
-  focusDescription: boolean;
+  /** On the calendar, where one day can differ from the rest. */
+  onCalendar: boolean;
+  onSkip: () => void;
   onClose: () => void;
   onDelete: () => void;
 };
@@ -35,25 +45,35 @@ type TimeDraft = {
 export function TaskDetails({
   task,
   date,
-  focusDescription,
+  onCalendar,
+  onSkip,
   onClose,
   onDelete,
 }: Props) {
   const [title, setTitle] = useState(task.title);
   const [draft, setDraft] = useState<TimeDraft | null>(null);
+  const canChangeOnce = onCalendar && isScheduled(task);
+  const change = changeOn(task, date);
+  const [scope, setScope] = useState<"usual" | "once" | null>(null);
+  const once =
+    canChangeOnce && (scope ? scope === "once" : change !== undefined);
+  const shown = (once && withTimesFor(task, date)) || task;
   // Dragging the task on the calendar changes its times, so an old draft goes.
   const typed =
-    draft && draft.start === task.start && draft.end === task.end
+    draft && draft.start === shown.start && draft.end === shown.end
       ? draft
       : null;
-  const from = typed ? typed.from : toTimeInput(task.start);
-  const to = typed ? typed.to : toTimeInput(task.end);
+  const from = typed ? typed.from : toTimeInput(shown.start);
+  const to = typed ? typed.to : toTimeInput(shown.end);
   const done = isDone(task, date);
-  const times = parseTimes(from, to);
+  const times = readTimes(from, to);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      // An open dialog closes first.
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        onClose();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -65,18 +85,30 @@ export function TaskDetails({
     );
   }
 
-  function changeTimes(nextFrom: string, nextTo: string) {
+  function readTimes(nextFrom: string, nextTo: string) {
     const next = parseTimes(nextFrom, nextTo);
+    return once && next.ok && next.start === null
+      ? { ok: false as const, error: "Add a time, or skip it instead." }
+      : next;
+  }
+
+  function saveTimes(times: Times) {
+    const { day, start, end } = times;
+    save(
+      once && start !== null && end !== null
+        ? setTimesOnce(task, date, { day, start, end })
+        : setUsualTimes(task, times),
+    );
+  }
+
+  function changeTimes(nextFrom: string, nextTo: string) {
+    const next = readTimes(nextFrom, nextTo);
     if (next.ok) {
       setDraft(null);
-      save({ start: next.start, end: next.end });
+      saveTimes({ day: shown.day, start: next.start, end: next.end });
     } else {
-      setDraft({
-        from: nextFrom,
-        to: nextTo,
-        start: task.start,
-        end: task.end,
-      });
+      const { start, end } = shown;
+      setDraft({ from: nextFrom, to: nextTo, start, end });
     }
   }
 
@@ -107,25 +139,50 @@ export function TaskDetails({
         Description
         <textarea
           rows={5}
-          autoFocus={focusDescription}
+          autoFocus={!onCalendar}
           maxLength={DESCRIPTION_MAX}
           placeholder="Notes, steps or links"
           value={task.description}
           onChange={(e) => save({ description: e.target.value })}
         />
       </label>
+      {canChangeOnce && (
+        <fieldset className="scope">
+          <legend>Change the time for</legend>
+          {(["usual", "once"] as const).map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="scope"
+                checked={once === (value === "once")}
+                onChange={() => {
+                  setScope(value);
+                  setDraft(null);
+                }}
+              />
+              {value === "once"
+                ? `Only ${periodName(task, date)}`
+                : task.kind === "daily"
+                  ? "Every day"
+                  : "Every week"}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {task.kind === "weekly" && (
         <label>
           Day
           <select
-            value={task.day ?? ""}
+            value={shown.day ?? ""}
             onChange={(e) =>
-              save({
+              saveTimes({
                 day: e.target.value === "" ? null : Number(e.target.value),
+                start: shown.start,
+                end: shown.end,
               })
             }
           >
-            <option value="">No day yet</option>
+            {!once && <option value="">No day yet</option>}
             {WEEK_ORDER.map((day) => (
               <option key={day} value={day}>
                 {DAY_NAMES[day]}
@@ -161,15 +218,29 @@ export function TaskDetails({
         Close
       </button>
       <button className="wide" onClick={() => save(toggleDone(task, date))}>
-        {done ? "Mark as not done" : "Mark as done"}{" "}
-        {task.kind === "daily"
-          ? `on ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
-          : `in week of ${mondayOf(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+        {done ? "Mark as not done" : "Mark as done"} for{" "}
+        {periodName(task, date)}
       </button>
-      {task.start !== null && (
+      {onCalendar && (
+        <button className="wide" onClick={onSkip}>
+          Skip {periodName(task, date)}
+        </button>
+      )}
+      {once && change && (
         <button
           className="wide"
-          onClick={() => save({ start: null, end: null })}
+          onClick={() => {
+            setScope(null);
+            save(clearChange(task, date));
+          }}
+        >
+          Go back to the usual time
+        </button>
+      )}
+      {!once && task.start !== null && (
+        <button
+          className="wide"
+          onClick={() => saveTimes({ day: task.day, start: null, end: null })}
         >
           Remove the time
         </button>

@@ -14,7 +14,7 @@ import {
 } from "./tasks";
 
 const task = (change: Partial<Task>): Task => ({
-  ...createTask("daily", "Task", "id"),
+  ...createTask("daily", "Task", "id", ""),
   ...change,
 });
 
@@ -112,10 +112,21 @@ describe("text and saved data", () => {
   it("makes one task per line", () => {
     expect(titlesFromText(" Walk \r\n\nRead\n")).toEqual(["Walk", "Read"]);
   });
+  it("upgrades tasks saved before one-off changes existed", () => {
+    const { changes, createdAt, ...old } = task({});
+    expect([changes, createdAt]).toEqual([{}, ""]);
+    expect(parseSaved(JSON.stringify([old]))).toEqual([
+      { ...old, changes: {}, createdAt: "1970-01-01T00:00:00.000Z" },
+    ]);
+  });
   it("reads back what was saved and refuses anything else", () => {
     const tasks = [task({ start: 540, end: 600 })];
     expect(parseSaved(JSON.stringify(tasks))).toEqual(tasks);
     expect(parseSaved("not json")).toBeNull();
+    const badChange = { "2026-12-27": { skipped: false, start: 9 } };
+    expect(
+      parseSaved(JSON.stringify([{ ...tasks[0], changes: badChange }])),
+    ).toBeNull();
     expect(parseSaved('[{"id":"x"}]')).toBeNull();
     expect(
       parseSaved(JSON.stringify([task({ start: 600, end: 540 })])),

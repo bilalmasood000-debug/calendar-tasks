@@ -1,6 +1,8 @@
 import { useState, type ClipboardEvent, type SubmitEvent } from "react";
+import { changeOn, isSkipped, withTimesFor } from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
+  DAY_NAMES,
   TITLE_MAX,
   createTask,
   formatTime,
@@ -33,12 +35,16 @@ export function TaskList({
 }: Props) {
   const [draft, setDraft] = useState("");
   const mine = tasks.filter((t) => t.kind === kind);
-  const doneCount = mine.filter((t) => isDone(t, today)).length;
+  const due = mine.filter((t) => !isSkipped(t, today));
+  const doneCount = due.filter((t) => isDone(t, today)).length;
 
   function add(text: string) {
-    const added = titlesFromText(text).map((title) =>
-      createTask(kind, title, crypto.randomUUID()),
-    );
+    const now = Date.now();
+    const added = titlesFromText(text).map((title, i) => {
+      // A millisecond apart, so a pasted list keeps its order.
+      const createdAt = new Date(now + i).toISOString();
+      return createTask(kind, title, crypto.randomUUID(), createdAt);
+    });
     if (added.length) updateTasks((all) => [...all, ...added]);
     setDraft("");
   }
@@ -65,11 +71,11 @@ export function TaskList({
           </h2>
           <p>
             {mine.length
-              ? `${doneCount} of ${mine.length} done ${kind === "daily" ? "today" : "this week"}`
+              ? `${doneCount} of ${due.length} done ${kind === "daily" ? "today" : "this week"}`
               : "No tasks yet"}
           </p>
         </div>
-        <ProgressRing value={mine.length ? doneCount / mine.length : 0} />
+        <ProgressRing value={due.length ? doneCount / due.length : 0} />
       </div>
       <form className="add" onSubmit={onSubmit}>
         <input
@@ -98,7 +104,7 @@ export function TaskList({
               <TaskRow
                 key={task.id}
                 task={task}
-                done={isDone(task, today)}
+                today={today}
                 selected={task.id === selectedId}
                 onToggle={() =>
                   updateTasks((all) =>
@@ -120,20 +126,42 @@ export function TaskList({
 
 type RowProps = {
   task: Task;
-  done: boolean;
+  today: Date;
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
   onEdit: () => void;
 };
 
-function TaskRow({ task, done, selected, onToggle, onOpen, onEdit }: RowProps) {
+/** The time shown under a task, with what's different today or this week. */
+function timeText(task: Task, today: Date): string {
+  const period = task.kind === "daily" ? "today" : "this week";
+  const now = withTimesFor(task, today);
+  if (!now) return `Skipped ${period}`;
+  if (now.start === null || now.end === null) return "Set a time";
+  const times = `${formatTime(now.start)} to ${formatTime(now.end)}`;
+  if (!changeOn(task, today)) return times;
+  const day =
+    now.day !== null && now.day !== task.day ? `${DAY_NAMES[now.day]}, ` : "";
+  return `${day}${times} ${period}`;
+}
+
+function TaskRow({
+  task,
+  today,
+  selected,
+  onToggle,
+  onOpen,
+  onEdit,
+}: RowProps) {
+  const done = isDone(task, today);
   return (
     <li className={`${done ? "done" : ""} ${selected ? "selected" : ""}`}>
       <button
         className="tick"
         aria-pressed={done}
         aria-label={`Done: ${task.title}`}
+        disabled={isSkipped(task, today)}
         onClick={onToggle}
       >
         <i />
@@ -141,11 +169,7 @@ function TaskRow({ task, done, selected, onToggle, onOpen, onEdit }: RowProps) {
       <button className="open" onClick={onOpen}>
         <b>{task.title}</b>
         {task.description && <span>{task.description}</span>}
-        <small>
-          {task.start !== null && task.end !== null
-            ? `${formatTime(task.start)} to ${formatTime(task.end)}`
-            : "Set a time"}
-        </small>
+        <small>{timeText(task, today)}</small>
       </button>
       <button
         className="edit"

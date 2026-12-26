@@ -17,10 +17,6 @@ export function isScheduled(task: Task): task is Scheduled {
   );
 }
 
-export function occursOn(task: Task, date: Date): boolean {
-  return task.kind === "daily" || task.day === date.getDay();
-}
-
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
