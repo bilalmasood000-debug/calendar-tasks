@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { addDays, isScheduled, weekOf } from "@/lib/calendar";
+import { startAuth } from "@/lib/auth";
 import { minutesNow, useTodayKey } from "@/lib/clock";
 import {
   changeOn,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/occurrences";
 import { updateTasks, useTasks } from "@/lib/task-store";
 import { formatTime, fromDateKey, toDateKey, type Task } from "@/lib/tasks";
+import { Account } from "./account";
 import { CalendarGrid } from "./calendar-grid";
 import { MonthView } from "./month-view";
 import { ScopeDialog } from "./scope-dialog";
@@ -53,9 +55,19 @@ function titleFor(view: View, date: Date, today: Date): string {
 
 export function TaskApp() {
   const saved = useTasks();
+  useEffect(() => startAuth(), []);
   const todayKey = useTodayKey();
   if (!saved || !todayKey) return <p className="loading">Loading your tasks</p>;
-  return <Planner {...saved} todayKey={todayKey} />;
+  const { owner, tasks, saveFailed } = saved;
+  // A different account starts fresh, with nothing selected.
+  return (
+    <Planner
+      key={owner}
+      tasks={tasks}
+      saveFailed={saveFailed}
+      todayKey={todayKey}
+    />
+  );
 }
 
 type PlannerProps = { tasks: Task[]; saveFailed: boolean; todayKey: string };
@@ -235,6 +247,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
             </button>
           ))}
         </nav>
+        <Account taskCount={tasks.length} />
       </header>
       {saveFailed && (
         <p className="warning" role="alert">

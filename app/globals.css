@@ -281,7 +281,8 @@ aside h2 {
   letter-spacing: -0.01em;
   margin: 0 0 14px;
 }
-aside label {
+aside label,
+dialog label {
   display: block;
   font-size: 14px;
   color: var(--mute);
@@ -289,7 +290,8 @@ aside label {
 }
 aside textarea,
 aside input,
-aside select {
+aside select,
+dialog input {
   display: block;
   width: 100%;
   border: 0;
@@ -307,7 +309,7 @@ aside select {
     sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  aside :is(textarea, input, select) {
+  :is(aside, dialog) :is(textarea, input, select) {
     background: var(--fill);
   }
 }
@@ -316,7 +318,8 @@ aside textarea {
   resize: vertical;
 }
 aside input,
-aside select {
+aside select,
+dialog input {
   height: 44px;
   padding: 0 10px;
 }
@@ -878,6 +881,39 @@ dialog h2 {
 dialog p {
   margin: 0 0 14px;
   color: var(--mute);
+}
+.account {
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--link);
+}
+.account.offline,
+.account.problem {
+  color: var(--redt);
+}
+dialog small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
+  margin-top: 8px;
+}
+.links button {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  color: var(--link);
+}
+.wide:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 @media (max-width: 680px) {
   h1 {

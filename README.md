@@ -11,7 +11,16 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Tasks are saved in that browser only until the database is added in step 5.
+Open http://localhost:3000. Without a database, tasks are saved in that browser only.
+
+## Connect the database
+
+1. Create a project on [Supabase](https://supabase.com).
+2. In its SQL Editor, run the file in `supabase/migrations/`.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+4. Restart `npm run dev`. A "Sign in" button appears at the top.
+
+Signed in, tasks sync between devices, and changes made offline are sent later. The rules in the database keep each person's tasks private.
 
 ## Check your changes
 
@@ -23,17 +32,20 @@ npm run build
 
 ## Where things are
 
-| Path | What it holds |
-|---|---|
-| `app/` | The page, layout and styles |
-| `components/` | The task lists, the calendar views and the details panel |
-| `lib/tasks.ts` | The rules: weeks, ticking off, grouping, times |
-| `lib/calendar.ts` | Calendar rules: dates shown, snapping, overlaps |
-| `lib/occurrences.ts` | Changing or skipping a repeating task once |
-| `lib/prayers.ts` | Prayer times for each city |
-| `lib/place-store.ts` | Which city to use for prayer times |
-| `lib/task-store.ts` | Saving and loading |
-| `lib/clock.ts` | Today's date and the current time |
+| Path                                | What it holds                                            |
+| ----------------------------------- | -------------------------------------------------------- |
+| `app/`                              | The page, layout and styles                              |
+| `components/`                       | The task lists, the calendar views and the details panel |
+| `lib/tasks.ts`                      | The rules: weeks, ticking off, grouping, times           |
+| `lib/calendar.ts`                   | Calendar rules: dates shown, snapping, overlaps          |
+| `lib/occurrences.ts`                | Changing or skipping a repeating task once               |
+| `lib/prayers.ts`                    | Prayer times for each city                               |
+| `lib/place-store.ts`                | Which city to use for prayer times                       |
+| `lib/task-store.ts`                 | Saving and loading                                       |
+| `lib/sync.ts`, `lib/sync-engine.ts` | Keeping the account and this device the same             |
+| `lib/auth.ts`                       | Signing in and out                                       |
+| `supabase/`                         | The database table, its privacy rules and their tests    |
+| `lib/clock.ts`                      | Today's date and the current time                        |
 
 ## Plan
 
@@ -41,5 +53,5 @@ npm run build
 - [x] 2. Day view with drag to schedule
 - [x] 3. Week and month views
 - [x] 4. Repeating tasks, with changes to a single day
-- [ ] 5. Login and database
+- [x] 5. Login and database
 - [ ] 6. Publish on the web
