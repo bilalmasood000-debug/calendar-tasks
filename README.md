@@ -29,6 +29,8 @@ npm run build
 | `components/` | The task lists, the calendar views and the details panel |
 | `lib/tasks.ts` | The rules: weeks, ticking off, grouping, times |
 | `lib/calendar.ts` | Calendar rules: dates shown, snapping, overlaps |
+| `lib/prayers.ts` | Prayer times for each city |
+| `lib/place-store.ts` | Which city to use for prayer times |
 | `lib/task-store.ts` | Saving and loading |
 | `lib/clock.ts` | Today's date and the current time |
 

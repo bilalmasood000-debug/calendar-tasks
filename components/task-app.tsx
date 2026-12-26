@@ -9,6 +9,7 @@ import { CalendarGrid } from "./calendar-grid";
 import { MonthView } from "./month-view";
 import { TaskDetails } from "./task-details";
 import { TaskList } from "./task-list";
+import { TimeOverview } from "./time-overview";
 import type { Slot } from "./use-task-drag";
 
 type View = "tasks" | "day" | "week" | "month";
@@ -181,19 +182,23 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
       <main>
         {view === "tasks" && (
           <div className="lists">
-            {(["daily", "weekly"] as const).map((kind) => (
-              <TaskList
-                key={kind}
-                kind={kind}
-                tasks={tasks}
-                today={today}
-                selectedId={selection?.id ?? null}
-                onOpen={openOnCalendar}
-                onEdit={(task) =>
-                  setSelection({ id: task.id, dateKey: todayKey })
-                }
-              />
-            ))}
+            <TimeOverview today={today} />
+            <div className="columns">
+              {" "}
+              {(["daily", "weekly"] as const).map((kind) => (
+                <TaskList
+                  key={kind}
+                  kind={kind}
+                  tasks={tasks}
+                  today={today}
+                  selectedId={selection?.id ?? null}
+                  onOpen={openOnCalendar}
+                  onEdit={(task) =>
+                    setSelection({ id: task.id, dateKey: todayKey })
+                  }
+                />
+              ))}
+            </div>
           </div>
         )}
         {(view === "day" || view === "week") && (

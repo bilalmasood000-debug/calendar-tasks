@@ -6,6 +6,7 @@ import {
   moveTo,
   occursOn,
   resizeTo,
+  timeProgress,
   weekOf,
   type Scheduled,
 } from "./calendar";
@@ -32,6 +33,23 @@ describe("dates", () => {
     ]);
     // February 2027 starts on a Monday and is exactly four weeks long.
     expect(monthGrid(new Date(2027, 1, 1))).toHaveLength(28);
+  });
+});
+
+describe("time passed", () => {
+  it("counts days in the week, month and year", () => {
+    expect(timeProgress(new Date(2026, 11, 27))).toEqual({
+      week: { day: 7, total: 7 },
+      month: { day: 27, total: 31 },
+      year: { day: 361, total: 365 },
+    });
+  });
+  it("handles leap years and the first day", () => {
+    expect(timeProgress(new Date(2028, 11, 31)).year).toEqual({
+      day: 366,
+      total: 366,
+    });
+    expect(timeProgress(new Date(2027, 0, 1)).year.day).toBe(1);
   });
 });
 

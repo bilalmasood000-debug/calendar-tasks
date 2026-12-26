@@ -15,6 +15,8 @@ import {
   type Placed,
 } from "@/lib/calendar";
 import { useMinutesNow } from "@/lib/clock";
+import { usePlace } from "@/lib/place-store";
+import { prayersOn, type Place } from "@/lib/prayers";
 import {
   DAY_NAMES,
   formatTime,
@@ -22,6 +24,7 @@ import {
   toDateKey,
   type Task,
 } from "@/lib/tasks";
+import { PrayerBar } from "./prayer-bar";
 import { useTaskDrag, type DragMode, type Slot } from "./use-task-drag";
 
 type Props = {
@@ -45,6 +48,7 @@ export function CalendarGrid(props: Props) {
     props;
   const scroller = useRef<HTMLDivElement>(null);
   const { preview, begin, wasDrop } = useTaskDrag(scroller, onSchedule);
+  const { place } = usePlace();
   const isDay = days.length === 1;
   const dayKeys = days.map(toDateKey);
   const trayDateKey = dayKeys.includes(todayKey) ? todayKey : dayKeys[0];
@@ -82,6 +86,7 @@ export function CalendarGrid(props: Props) {
 
   return (
     <div className={`calendar ${placing ? "placing" : ""}`}>
+      <PrayerBar day={isDay ? days[0] : null} />
       {tray.length > 0 && (
         <div className="tray">
           <span>
@@ -153,6 +158,7 @@ export function CalendarGrid(props: Props) {
                 data-date={key}
                 onClick={(e) => placeByClick(e, key)}
               >
+                {place && <PrayerLines date={date} place={place} />}
                 {placed.map((p) => (
                   <Block
                     key={p.task.id}
@@ -241,6 +247,21 @@ function Block(props: BlockProps) {
       <span className="handle" />
     </button>
   );
+}
+
+/** Markers, not tasks: they can't be clicked, dragged or ticked off. */
+function PrayerLines({ date, place }: { date: Date; place: Place }) {
+  return prayersOn(date, place).map((prayer) => (
+    <div
+      key={prayer.name}
+      className="prayer"
+      style={{ top: percent(prayer.minutes) }}
+    >
+      <span>
+        {prayer.name} {formatTime(prayer.minutes)}
+      </span>
+    </div>
+  ));
 }
 
 function NowLine() {

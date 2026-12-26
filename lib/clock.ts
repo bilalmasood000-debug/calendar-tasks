@@ -30,3 +30,12 @@ export function useTodayKey(): string | null {
 export function useMinutesNow(): number {
   return useSyncExternalStore(subscribe, minutesNow, () => 0);
 }
+
+/** The computer's time zone, such as Asia/Karachi. Changes when you travel. */
+export function useTimeZone(): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "UTC",
+  );
+}
