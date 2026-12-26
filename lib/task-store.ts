@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { parseSaved, toDateKey, type Task } from "./tasks";
+import { parseSaved, type Task } from "./tasks";
 
 // Tasks are kept in this browser only. Step 5 of the plan replaces this file
 // with a database, so nothing else in the app should touch localStorage.
@@ -64,22 +64,4 @@ export function updateTasks(change: (tasks: Task[]) => Task[]) {
 /** Null while the page is rendered on the server, where there is no storage. */
 export function useTasks(): Snapshot | null {
   return useSyncExternalStore(subscribe, getSnapshot, () => null);
-}
-
-function subscribeToDate(listener: () => void) {
-  const timer = setInterval(listener, 30_000);
-  document.addEventListener("visibilitychange", listener);
-  return () => {
-    clearInterval(timer);
-    document.removeEventListener("visibilitychange", listener);
-  };
-}
-
-/** Today as YYYY-MM-DD. Changes by itself when midnight passes. */
-export function useTodayKey(): string | null {
-  return useSyncExternalStore(
-    subscribeToDate,
-    () => toDateKey(new Date()),
-    () => null,
-  );
 }

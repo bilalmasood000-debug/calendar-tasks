@@ -18,10 +18,19 @@ type Props = {
   tasks: Task[];
   today: Date;
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  /** Shows the task on the calendar. */
+  onOpen: (task: Task) => void;
+  onEdit: (task: Task) => void;
 };
 
-export function TaskList({ kind, tasks, today, selectedId, onSelect }: Props) {
+export function TaskList({
+  kind,
+  tasks,
+  today,
+  selectedId,
+  onOpen,
+  onEdit,
+}: Props) {
   const [draft, setDraft] = useState("");
   const mine = tasks.filter((t) => t.kind === kind);
   const doneCount = mine.filter((t) => isDone(t, today)).length;
@@ -98,7 +107,8 @@ export function TaskList({ kind, tasks, today, selectedId, onSelect }: Props) {
                     ),
                   )
                 }
-                onOpen={() => onSelect(task.id)}
+                onOpen={() => onOpen(task)}
+                onEdit={() => onEdit(task)}
               />
             ))}
           </ul>
@@ -114,9 +124,10 @@ type RowProps = {
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  onEdit: () => void;
 };
 
-function TaskRow({ task, done, selected, onToggle, onOpen }: RowProps) {
+function TaskRow({ task, done, selected, onToggle, onOpen, onEdit }: RowProps) {
   return (
     <li className={`${done ? "done" : ""} ${selected ? "selected" : ""}`}>
       <button
@@ -133,8 +144,15 @@ function TaskRow({ task, done, selected, onToggle, onOpen }: RowProps) {
         <small>
           {task.start !== null && task.end !== null
             ? `${formatTime(task.start)} to ${formatTime(task.end)}`
-            : "Add details"}
+            : "Set a time"}
         </small>
+      </button>
+      <button
+        className="edit"
+        aria-label={`${task.description ? "Edit" : "Add details to"} ${task.title}`}
+        onClick={onEdit}
+      >
+        {task.description ? "Edit" : "Add details"}
       </button>
     </li>
   );

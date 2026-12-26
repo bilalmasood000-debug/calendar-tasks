@@ -1,23 +1,54 @@
 import { useEffect, useState } from "react";
+import { isScheduled } from "@/lib/calendar";
 import { updateTasks } from "@/lib/task-store";
 import {
   DAY_NAMES,
   DESCRIPTION_MAX,
   TITLE_MAX,
   WEEK_ORDER,
+  isDone,
+  mondayOf,
   parseTimes,
+  toggleDone,
   toTimeInput,
   type Task,
 } from "@/lib/tasks";
 
-type Props = { task: Task; onClose: () => void; onDelete: () => void };
+type Props = {
+  task: Task;
+  /** The day or week that "Mark as done" applies to. */
+  date: Date;
+  focusDescription: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+};
+
+/** Times that can't be saved yet, and the saved times they were typed over. */
+type TimeDraft = {
+  from: string;
+  to: string;
+  start: number | null;
+  end: number | null;
+};
 
 /** Every valid change saves as it is made, so there is no Save button. */
-export function TaskDetails({ task, onClose, onDelete }: Props) {
-  // Kept here as typed, because a half-finished title or time isn't valid yet.
+export function TaskDetails({
+  task,
+  date,
+  focusDescription,
+  onClose,
+  onDelete,
+}: Props) {
   const [title, setTitle] = useState(task.title);
-  const [from, setFrom] = useState(toTimeInput(task.start));
-  const [to, setTo] = useState(toTimeInput(task.end));
+  const [draft, setDraft] = useState<TimeDraft | null>(null);
+  // Dragging the task on the calendar changes its times, so an old draft goes.
+  const typed =
+    draft && draft.start === task.start && draft.end === task.end
+      ? draft
+      : null;
+  const from = typed ? typed.from : toTimeInput(task.start);
+  const to = typed ? typed.to : toTimeInput(task.end);
+  const done = isDone(task, date);
   const times = parseTimes(from, to);
 
   useEffect(() => {
@@ -35,14 +66,25 @@ export function TaskDetails({ task, onClose, onDelete }: Props) {
   }
 
   function changeTimes(nextFrom: string, nextTo: string) {
-    setFrom(nextFrom);
-    setTo(nextTo);
     const next = parseTimes(nextFrom, nextTo);
-    if (next.ok) save({ start: next.start, end: next.end });
+    if (next.ok) {
+      setDraft(null);
+      save({ start: next.start, end: next.end });
+    } else {
+      setDraft({
+        from: nextFrom,
+        to: nextTo,
+        start: task.start,
+        end: task.end,
+      });
+    }
   }
 
   return (
-    <aside aria-label="Task details">
+    <aside
+      aria-label="Task details"
+      className={isScheduled(task) ? "" : "unscheduled"}
+    >
       <h2>{task.kind === "daily" ? "Daily task" : "Weekly task"}</h2>
       <label>
         Task
@@ -65,7 +107,7 @@ export function TaskDetails({ task, onClose, onDelete }: Props) {
         Description
         <textarea
           rows={5}
-          autoFocus
+          autoFocus={focusDescription}
           maxLength={DESCRIPTION_MAX}
           placeholder="Notes, steps or links"
           value={task.description}
@@ -116,8 +158,22 @@ export function TaskDetails({ task, onClose, onDelete }: Props) {
         </p>
       )}
       <button className="wide primary" onClick={onClose}>
-        Done
+        Close
       </button>
+      <button className="wide" onClick={() => save(toggleDone(task, date))}>
+        {done ? "Mark as not done" : "Mark as done"}{" "}
+        {task.kind === "daily"
+          ? `on ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+          : `in week of ${mondayOf(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
+      </button>
+      {task.start !== null && (
+        <button
+          className="wide"
+          onClick={() => save({ start: null, end: null })}
+        >
+          Remove the time
+        </button>
+      )}
       <button className="wide danger" onClick={onDelete}>
         Delete task
       </button>

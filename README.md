@@ -26,15 +26,17 @@ npm run build
 | Path | What it holds |
 |---|---|
 | `app/` | The page, layout and styles |
-| `components/` | The task lists and the details panel |
+| `components/` | The task lists, the calendar views and the details panel |
 | `lib/tasks.ts` | The rules: weeks, ticking off, grouping, times |
+| `lib/calendar.ts` | Calendar rules: dates shown, snapping, overlaps |
 | `lib/task-store.ts` | Saving and loading |
+| `lib/clock.ts` | Today's date and the current time |
 
 ## Plan
 
 - [x] 1. Task lists
-- [ ] 2. Day view with drag to schedule
-- [ ] 3. Week and month views
+- [x] 2. Day view with drag to schedule
+- [x] 3. Week and month views
 - [ ] 4. Repeating tasks, with changes to a single day
 - [ ] 5. Login and database
 - [ ] 6. Publish on the web
