@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Calendar and tasks
 
-## Getting Started
+A personal planner: write daily and weekly tasks line by line, then give each one a time.
 
-First, run the development server:
+## Run it on your Mac
+
+You need [Node.js](https://nodejs.org) LTS.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Tasks are saved in that browser only until the database is added in step 5.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Check your changes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-## Learn More
+## Where things are
 
-To learn more about Next.js, take a look at the following resources:
+| Path | What it holds |
+|---|---|
+| `app/` | The page, layout and styles |
+| `components/` | The task lists and the details panel |
+| `lib/tasks.ts` | The rules: weeks, ticking off, grouping, times |
+| `lib/task-store.ts` | Saving and loading |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Plan
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] 1. Task lists
+- [ ] 2. Day view with drag to schedule
+- [ ] 3. Week and month views
+- [ ] 4. Repeating tasks, with changes to a single day
+- [ ] 5. Login and database
+- [ ] 6. Publish on the web
