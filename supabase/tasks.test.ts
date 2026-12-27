@@ -56,6 +56,7 @@ describe("rules", () => {
     ["a one-time task without a date", "kind = 'once'"],
     ["a daily task with a date", "due_date = '2026-12-31'"],
     ["a goal without a date", "kind = 'goal'"],
+    ["a measure on a task", `measure = '{"target": 12}'`],
     ["an unknown kind", "kind = 'yearly'"],
   ])("refuses %s", async (_, change) => {
     await expect(

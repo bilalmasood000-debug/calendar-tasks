@@ -2,8 +2,10 @@ import { useState, type ClipboardEvent, type SubmitEvent } from "react";
 import {
   MAX_GOALS,
   createGoal,
+  goalProgress,
   goalsByYear,
   planningYear,
+  toPercent,
   weekProgress,
 } from "@/lib/goals";
 import { updateTasks } from "@/lib/task-store";
@@ -21,13 +23,20 @@ type Props = {
 export function Goals({ goals, tasks, today, selectedId, onOpen }: Props) {
   return goalsByYear(goals, today).map((group) => (
     <section key={group.year} className="goals">
-      <h2>{group.year} goals</h2>
+      <div className="head">
+        <h2>{group.year} goals</h2>
+        {group.goals.length > 0 && (
+          <p>
+            <b>{toPercent(overall(group.goals, tasks))}</b> achieved overall
+          </p>
+        )}
+      </div>
       <ul>
         {group.goals.map((goal) => (
           <li key={goal.id}>
             <GoalCard
               goal={goal}
-              tasks={tasks.filter((t) => t.goal === goal.id)}
+              tasks={tasksFor(goal, tasks)}
               today={today}
               selected={goal.id === selectedId}
               onOpen={() => onOpen(goal)}
@@ -48,6 +57,15 @@ export function Goals({ goals, tasks, today, selectedId, onOpen }: Props) {
   ));
 }
 
+const tasksFor = (goal: Task, tasks: Task[]) =>
+  tasks.filter((t) => t.goal === goal.id);
+
+/** Every goal counts the same. */
+function overall(goals: Task[], tasks: Task[]): number {
+  const shares = goals.map((g) => goalProgress(g, tasksFor(g, tasks)).share);
+  return shares.reduce((sum, share) => sum + share, 0) / goals.length;
+}
+
 type GoalCardProps = {
   goal: Task;
   tasks: Task[];
@@ -58,19 +76,21 @@ type GoalCardProps = {
 
 function GoalCard({ goal, tasks, today, selected, onOpen }: GoalCardProps) {
   const achieved = isDone(goal, today);
+  const { share, text } = goalProgress(goal, tasks);
   const { done, total } = weekProgress(tasks, today);
-  let status = `${done} of ${total} this week`;
-  if (total === 0) status = "Nothing this week";
-  if (tasks.length === 0) status = "Plan the first task";
-  if (achieved) status = "Achieved";
-  const share = achieved ? 1 : total ? done / total : 0;
+  let week = total ? `${done} of ${total} this week` : "Nothing this week";
+  if (tasks.length === 0) week = "Plan the first task";
+  if (achieved) week = "";
   return (
     <button aria-pressed={selected} onClick={onOpen}>
       <b>{goal.title}</b>
+      <span className="year-progress">
+        <strong>{toPercent(share)}</strong> {text}
+      </span>
       <span className="meter">
         <i style={{ width: `${share * 100}%` }} />
       </span>
-      <small>{status}</small>
+      {week && <small>{week}</small>}
     </button>
   );
 }

@@ -164,13 +164,20 @@ describe("text and saved data", () => {
     expect(titlesFromText(" Walk \r\n\nRead\n")).toEqual(["Walk", "Read"]);
   });
   it("upgrades tasks saved before some fields existed", () => {
-    const { changes, createdAt, date, goal, ...old } = task({});
-    expect([changes, createdAt, date, goal]).toEqual([{}, "", null, null]);
+    const { changes, createdAt, date, goal, measure, ...old } = task({});
+    expect([changes, createdAt, date, goal, measure]).toEqual([
+      {},
+      "",
+      null,
+      null,
+      null,
+    ]);
     expect(parseSaved(JSON.stringify([old]))).toEqual([
       {
         ...old,
         date: null,
         goal: null,
+        measure: null,
         changes: {},
         createdAt: "1970-01-01T00:00:00.000Z",
       },

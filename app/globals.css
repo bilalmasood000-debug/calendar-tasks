@@ -873,8 +873,27 @@ nav button[aria-current="page"] {
   padding: 14px 20px 18px;
   margin-bottom: 12px;
 }
+.goals .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 10px;
+}
+.goals .head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.goals .head b {
+  display: inline;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
 .goals h2 {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 22px;
   letter-spacing: -0.015em;
 }
@@ -905,7 +924,7 @@ nav button[aria-current="page"] {
   box-shadow: 0 0 0 2px var(--trend);
 }
 .goals b {
-  flex: 1;
+  margin-bottom: auto;
   font-size: 17px;
   line-height: 1.25;
   font-weight: 600;
@@ -919,6 +938,30 @@ nav button[aria-current="page"] {
 .goals small {
   font-size: 13px;
   color: var(--mute);
+}
+.year-progress {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.year-progress strong {
+  margin-right: 3px;
+  font-size: 20px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+/* On its own line, so that the text after it fits a narrow card. */
+.goals .year-progress strong {
+  display: block;
+}
+.goal .meter {
+  display: block;
+  margin: 6px 0 16px;
+}
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 .meter {
   height: 5px;

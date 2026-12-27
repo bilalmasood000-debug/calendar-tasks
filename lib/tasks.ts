@@ -11,6 +11,10 @@ export type Change =
   | { skipped: true }
   | { skipped: false; day: number | null; start: number; end: number };
 
+/** Counts towards a goal by hand, such as 3 of 12 books. */
+export type Measure = { unit: string; target: number; current: number };
+export const UNIT_MAX = 20;
+
 export type Task = {
   id: string;
   kind: Kind;
@@ -25,6 +29,8 @@ export type Task = {
   date: string | null;
   /** The id of the goal this task works towards. */
   goal: string | null;
+  /** Goals only. Null when its tasks show the progress instead. */
+  measure: Measure | null;
   /** Minutes after midnight. Start and end are either both set or both null. */
   start: number | null;
   end: number | null;
@@ -133,6 +139,7 @@ export function createTask(
     day: null,
     date,
     goal: null,
+    measure: null,
     start: null,
     end: null,
     done: [],
@@ -256,6 +263,21 @@ function isChange(value: unknown): value is Change {
   );
 }
 
+export function isMeasure(value: unknown): value is Measure {
+  if (typeof value !== "object" || value === null) return false;
+  const { unit, target, current } = value as Record<string, unknown>;
+  return (
+    typeof unit === "string" &&
+    unit.length <= UNIT_MAX &&
+    typeof target === "number" &&
+    Number.isFinite(target) &&
+    target > 0 &&
+    typeof current === "number" &&
+    Number.isFinite(current) &&
+    current >= 0
+  );
+}
+
 export function isTask(value: unknown): value is Task {
   if (typeof value !== "object" || value === null) return false;
   const t = value as Record<string, unknown>;
@@ -268,6 +290,7 @@ export function isTask(value: unknown): value is Task {
       ? typeof t.date === "string" && DATE_KEY.test(t.date)
       : (t.kind === "daily" || t.kind === "weekly") && t.date === null) &&
     (t.goal === null || typeof t.goal === "string") &&
+    (t.measure === null || isMeasure(t.measure)) &&
     typeof t.title === "string" &&
     typeof t.description === "string" &&
     (t.day === null || isInt(t.day, 0, 6)) &&
@@ -292,6 +315,7 @@ export function parseSaved(text: string): Task[] | null {
     const tasks = data.map((task, i) => ({
       date: null,
       goal: null,
+      measure: null,
       changes: {},
       createdAt: new Date(i).toISOString(),
       ...task,

@@ -44,7 +44,7 @@ npm run build
 | `lib/occurrences.ts`                | Changing or skipping a repeating task once               |
 | `lib/notes.ts`                      | Turning a description into headings, text and link cards |
 | `lib/prayers.ts`                    | Prayer times for each city                               |
-| `lib/goals.ts`                      | Goals for the year, and how each one's week is going     |
+| `lib/goals.ts`                      | Goals for the year, and how far along each one is        |
 | `lib/holidays.ts`                   | Public holidays in Pakistan, the UAE and Egypt           |
 | `lib/place-store.ts`                | Which city to use for prayer times                       |
 | `lib/task-store.ts`                 | Saving and loading                                       |

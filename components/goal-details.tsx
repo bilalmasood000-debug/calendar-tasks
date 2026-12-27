@@ -1,16 +1,19 @@
 import { useState, type SubmitEvent } from "react";
-import { yearOf } from "@/lib/goals";
+import { goalProgress, measureFromTitle, toPercent, yearOf } from "@/lib/goals";
 import { isSkipped } from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
   DESCRIPTION_MAX,
   TITLE_MAX,
+  UNIT_MAX,
   canPlanFor,
   createTask,
   isDone,
+  isMeasure,
   toDateKey,
   toggleDone,
   type Kind,
+  type Measure,
   type Task,
 } from "@/lib/tasks";
 import { DatePicker } from "./date-picker";
@@ -37,6 +40,7 @@ export function GoalDetails(props: Props) {
   const { goal, tasks, today, onOpenTask, onClose, onDelete } = props;
   const [title, setTitle] = useState(goal.title);
   const achieved = isDone(goal, today);
+  const { share, text } = goalProgress(goal, tasks);
   useEscape(onClose);
 
   function save(id: string, change: (task: Task) => Task) {
@@ -72,6 +76,17 @@ export function GoalDetails(props: Props) {
           }
         />
       </label>
+      <h3>Progress in {yearOf(goal)}</h3>
+      <p className="year-progress">
+        <strong>{toPercent(share)}</strong> {text}
+      </p>
+      <span className="meter">
+        <i style={{ width: `${share * 100}%` }} />
+      </span>
+      <MeasureFields
+        goal={goal}
+        onChange={(measure) => save(goal.id, (t) => ({ ...t, measure }))}
+      />
       <h3>Tasks for this goal</h3>
       {tasks.length === 0 && (
         <p className="none">
@@ -113,6 +128,92 @@ export function GoalDetails(props: Props) {
         Delete goal
       </button>
     </aside>
+  );
+}
+
+type MeasureFieldsProps = {
+  goal: Task;
+  onChange: (measure: Measure | null) => void;
+};
+
+function MeasureFields({ goal, onChange }: MeasureFieldsProps) {
+  const { measure } = goal;
+  // What is being typed, which may not be a number yet.
+  const [draft, setDraft] = useState<{ key: string; text: string } | null>(
+    null,
+  );
+
+  function change(next: Partial<Measure>) {
+    // The database keeps the parts in this order too.
+    const { unit, target, current } = { ...measure, ...next } as Measure;
+    const changed = { unit, target, current };
+    if (isMeasure(changed)) onChange(changed);
+  }
+
+  const number = (key: "current" | "target", label: string) => (
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="any"
+        value={draft?.key === key ? draft.text : measure?.[key]}
+        onChange={(e) => {
+          setDraft({ key, text: e.target.value });
+          if (e.target.value) change({ [key]: Number(e.target.value) });
+        }}
+        onBlur={() => setDraft(null)}
+      />
+    </label>
+  );
+
+  return (
+    <div className="measure">
+      <label>
+        Measure it by
+        <select
+          value={measure ? "number" : "tasks"}
+          onChange={(e) =>
+            onChange(
+              e.target.value === "number"
+                ? (measureFromTitle(goal.title) ?? {
+                    unit: "%",
+                    target: 100,
+                    current: 0,
+                  })
+                : null,
+            )
+          }
+        >
+          <option value="tasks">The tasks I finish all year</option>
+          <option value="number">A number I update myself</option>
+        </select>
+      </label>
+      {measure && (
+        <>
+          <div className="three">
+            {number("current", "So far")}
+            {number("target", "Target")}
+            <label>
+              Counting
+              <input
+                value={measure.unit}
+                maxLength={UNIT_MAX}
+                placeholder="books"
+                onChange={(e) => change({ unit: e.target.value })}
+              />
+            </label>
+          </div>
+          <button
+            className="wide"
+            onClick={() => change({ current: measure.current + 1 })}
+          >
+            Add 1
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
