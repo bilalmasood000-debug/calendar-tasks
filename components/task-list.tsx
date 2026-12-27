@@ -1,4 +1,5 @@
 import { useState, type ClipboardEvent, type SubmitEvent } from "react";
+import { previewOf } from "@/lib/notes";
 import { changeOn, isSkipped, withTimesFor } from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
@@ -22,6 +23,7 @@ type Props = {
   selectedId: string | null;
   /** Shows the task on the calendar. */
   onOpen: (task: Task) => void;
+  onRead: (task: Task) => void;
   onEdit: (task: Task) => void;
 };
 
@@ -31,6 +33,7 @@ export function TaskList({
   today,
   selectedId,
   onOpen,
+  onRead,
   onEdit,
 }: Props) {
   const [draft, setDraft] = useState("");
@@ -114,6 +117,7 @@ export function TaskList({
                   )
                 }
                 onOpen={() => onOpen(task)}
+                onRead={() => onRead(task)}
                 onEdit={() => onEdit(task)}
               />
             ))}
@@ -130,6 +134,7 @@ type RowProps = {
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  onRead: () => void;
   onEdit: () => void;
 };
 
@@ -152,9 +157,11 @@ function TaskRow({
   selected,
   onToggle,
   onOpen,
+  onRead,
   onEdit,
 }: RowProps) {
   const done = isDone(task, today);
+  const preview = previewOf(task.description);
   return (
     <li className={`${done ? "done" : ""} ${selected ? "selected" : ""}`}>
       <button
@@ -166,17 +173,23 @@ function TaskRow({
       >
         <i />
       </button>
-      <button className="open" onClick={onOpen}>
-        <b>{task.title}</b>
-        {task.description && <span>{task.description}</span>}
-        <small>{timeText(task, today)}</small>
-      </button>
+      <div className="text">
+        <button className="open" onClick={onOpen}>
+          <b>{task.title}</b>
+          <small>{timeText(task, today)}</small>
+        </button>
+        {preview && (
+          <button className="preview" onClick={onRead}>
+            <span>{preview}</span>
+          </button>
+        )}
+      </div>
       <button
         className="edit"
-        aria-label={`${task.description ? "Edit" : "Add details to"} ${task.title}`}
-        onClick={onEdit}
+        aria-label={`${preview ? "Read" : "Add details to"} ${task.title}`}
+        onClick={preview ? onRead : onEdit}
       >
-        {task.description ? "Edit" : "Add details"}
+        {preview ? "Read" : "Add details"}
       </button>
     </li>
   );

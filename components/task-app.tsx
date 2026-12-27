@@ -27,7 +27,7 @@ import type { Slot } from "./use-task-drag";
 
 type View = "tasks" | "day" | "week" | "month";
 /** The date matters because a task is ticked off per day or per week. */
-type Selection = { id: string; dateKey: string };
+type Selection = { id: string; dateKey: string; edit?: boolean };
 /** A repeating task that was dragged, waiting for "this day or every day?" */
 type Move = { task: Task; slot: Slot; from: string };
 type Undo = { message: string; run: () => void };
@@ -277,8 +277,11 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
                   today={today}
                   selectedId={selection?.id ?? null}
                   onOpen={openOnCalendar}
-                  onEdit={(task) =>
+                  onRead={(task) =>
                     setSelection({ id: task.id, dateKey: todayKey })
+                  }
+                  onEdit={(task) =>
+                    setSelection({ id: task.id, dateKey: todayKey, edit: true })
                   }
                 />
               ))}
@@ -309,10 +312,12 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
         )}
         {selected && selection && (
           <TaskDetails
-            key={`${selected.id} ${selection.dateKey}`}
+            key={`${selected.id} ${selection.dateKey} ${selection.edit}`}
             task={selected}
             date={fromDateKey(selection.dateKey)}
             onCalendar={view !== "tasks"}
+            startEditing={selection.edit ?? false}
+            onShowOnCalendar={() => openOnCalendar(selected)}
             onSkip={() => skip(selected, selection.dateKey)}
             onClose={closeDetails}
             onDelete={() => remove(selected)}

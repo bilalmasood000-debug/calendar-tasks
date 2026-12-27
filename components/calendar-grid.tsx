@@ -14,6 +14,7 @@ import {
   type Placed,
 } from "@/lib/calendar";
 import { useMinutesNow } from "@/lib/clock";
+import { previewOf } from "@/lib/notes";
 import { changeOn, isSkipped, taskOn } from "@/lib/occurrences";
 import { usePlace } from "@/lib/place-store";
 import { prayersOn, type Place } from "@/lib/prayers";
@@ -275,7 +276,7 @@ function Block(props: BlockProps) {
         {props.changed && " (changed)"}
       </span>
       {props.showDescription && length >= 75 && task.description && (
-        <span className="description">{task.description}</span>
+        <span className="description">{previewOf(task.description)}</span>
       )}
       <span className="handle" />
     </button>

@@ -42,6 +42,7 @@ npm run build
 | `lib/tasks.ts`                      | The rules: weeks, ticking off, grouping, times           |
 | `lib/calendar.ts`                   | Calendar rules: dates shown, snapping, overlaps          |
 | `lib/occurrences.ts`                | Changing or skipping a repeating task once               |
+| `lib/notes.ts`                      | Turning a description into headings, text and link cards |
 | `lib/prayers.ts`                    | Prayer times for each city                               |
 | `lib/place-store.ts`                | Which city to use for prayer times                       |
 | `lib/task-store.ts`                 | Saving and loading                                       |

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { isScheduled } from "@/lib/calendar";
-import { linksIn } from "@/lib/links";
 import {
   changeOn,
   clearChange,
@@ -22,6 +21,7 @@ import {
   toTimeInput,
   type Task,
 } from "@/lib/tasks";
+import { TaskReader } from "./task-reader";
 
 type Props = {
   task: Task;
@@ -29,6 +29,10 @@ type Props = {
   date: Date;
   /** On the calendar, where one day can differ from the rest. */
   onCalendar: boolean;
+  /** Straight to the form, for a task that has nothing to read yet. */
+  startEditing: boolean;
+  /** From the lists: go to the day or week it belongs to. */
+  onShowOnCalendar: () => void;
   onSkip: () => void;
   onClose: () => void;
   onDelete: () => void;
@@ -47,10 +51,13 @@ export function TaskDetails({
   task,
   date,
   onCalendar,
+  startEditing,
+  onShowOnCalendar,
   onSkip,
   onClose,
   onDelete,
 }: Props) {
+  const [editing, setEditing] = useState(startEditing);
   const [title, setTitle] = useState(task.title);
   const [draft, setDraft] = useState<TimeDraft | null>(null);
   const canChangeOnce = onCalendar && isScheduled(task);
@@ -68,7 +75,6 @@ export function TaskDetails({
   const to = typed ? typed.to : toTimeInput(shown.end);
   const done = isDone(task, date);
   const times = readTimes(from, to);
-  const links = linksIn(task.description);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -114,11 +120,39 @@ export function TaskDetails({
     }
   }
 
+  const className = isScheduled(task) ? "" : "unscheduled";
+  const markDone = (
+    <button className="wide" onClick={() => save(toggleDone(task, date))}>
+      {done ? "Mark as not done" : "Mark as done"} for {periodName(task, date)}
+    </button>
+  );
+  const skip = onCalendar && (
+    <button className="wide" onClick={onSkip}>
+      Skip {periodName(task, date)}
+    </button>
+  );
+
+  if (!editing) {
+    return (
+      <aside aria-label="Task" className={`reading ${task.kind} ${className}`}>
+        <div className="bar">
+          <button onClick={() => setEditing(true)}>Edit</button>
+          <button onClick={onClose}>Close</button>
+        </div>
+        <TaskReader task={task} date={date} />
+        {markDone}
+        {!onCalendar && (
+          <button className="wide" onClick={onShowOnCalendar}>
+            Show in {task.kind === "daily" ? "Day" : "Week"}
+          </button>
+        )}
+        {skip}
+      </aside>
+    );
+  }
+
   return (
-    <aside
-      aria-label="Task details"
-      className={isScheduled(task) ? "" : "unscheduled"}
-    >
+    <aside aria-label="Edit task" className={className}>
       <h2>{task.kind === "daily" ? "Daily task" : "Weekly task"}</h2>
       <label>
         Task
@@ -148,17 +182,6 @@ export function TaskDetails({
           onChange={(e) => save({ description: e.target.value })}
         />
       </label>
-      {links.length > 0 && (
-        <ul className="task-links" aria-label="Links in the description">
-          {links.map(({ url, label }) => (
-            <li key={url}>
-              <a href={url} target="_blank" rel="noopener noreferrer">
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
       {canChangeOnce && (
         <fieldset className="scope">
           <legend>Change the time for</legend>
@@ -227,18 +250,14 @@ export function TaskDetails({
           {times.error}
         </p>
       )}
-      <button className="wide primary" onClick={onClose}>
-        Close
+      <button
+        className="wide primary"
+        onClick={() => (startEditing ? onClose() : setEditing(false))}
+      >
+        Done
       </button>
-      <button className="wide" onClick={() => save(toggleDone(task, date))}>
-        {done ? "Mark as not done" : "Mark as done"} for{" "}
-        {periodName(task, date)}
-      </button>
-      {onCalendar && (
-        <button className="wide" onClick={onSkip}>
-          Skip {periodName(task, date)}
-        </button>
-      )}
+      {markDone}
+      {skip}
       {once && change && (
         <button
           className="wide"

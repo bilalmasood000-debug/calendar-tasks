@@ -1,0 +1,85 @@
+import { useMemo } from "react";
+import { withTimesFor } from "@/lib/occurrences";
+import { parseNotes, siteOf, splitLinks } from "@/lib/notes";
+import { DAY_NAMES, formatTime, type Task } from "@/lib/tasks";
+
+/** The task as something to read. Editing is a separate step. */
+export function TaskReader({ task, date }: { task: Task; date: Date }) {
+  const { parts, request } = useMemo(
+    () => parseNotes(task.description),
+    [task.description],
+  );
+  return (
+    <>
+      <h2>{task.title}</h2>
+      <p className="when">{whenText(task, date)}</p>
+      <div className="notes">
+        {parts.map((part, i) => {
+          if (part.type === "heading") return <h3 key={i}>{part.text}</h3>;
+          if (part.type === "text") {
+            return (
+              <p key={i}>
+                <Linked text={part.text} />
+              </p>
+            );
+          }
+          return (
+            <section key={i} className="pick">
+              <small>
+                {part.label}
+                {part.url && <span>{siteOf(part.url)}</span>}
+              </small>
+              {part.url ? (
+                <a href={part.url} target="_blank" rel="noopener noreferrer">
+                  {part.title}
+                </a>
+              ) : (
+                <b>{part.title}</b>
+              )}
+              {part.text && (
+                <p>
+                  <Linked text={part.text} />
+                </p>
+              )}
+              {part.detail && <span className="detail">{part.detail}</span>}
+            </section>
+          );
+        })}
+        {parts.length === 0 && !request && (
+          <p className="none">No description yet.</p>
+        )}
+        {request && (
+          <p className="request">
+            <b>You asked Claude for</b>
+            {request}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Linked({ text }: { text: string }) {
+  return splitLinks(text).map((piece, i) =>
+    typeof piece === "string" ? (
+      piece
+    ) : (
+      <a key={i} href={piece.url} target="_blank" rel="noopener noreferrer">
+        {piece.label}
+      </a>
+    ),
+  );
+}
+
+function whenText(task: Task, date: Date): string {
+  const now = withTimesFor(task, date);
+  const repeat =
+    task.kind === "daily"
+      ? "Every day"
+      : now && now.day !== null
+        ? `Every ${DAY_NAMES[now.day]}`
+        : "Every week";
+  if (!now) return `${repeat}, skipped this time`;
+  if (now.start === null || now.end === null) return `${repeat}, no time set`;
+  return `${repeat}, ${formatTime(now.start)} to ${formatTime(now.end)}`;
+}
