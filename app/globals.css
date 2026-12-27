@@ -854,6 +854,13 @@ nav button[aria-current="page"] {
   letter-spacing: -0.015em;
   color: var(--ink);
 }
+.overview .percent {
+  position: absolute;
+  top: 36px;
+  right: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 /* Taller than the line, so it is easy to point at. */
 .year {
   position: relative;

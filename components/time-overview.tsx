@@ -38,6 +38,11 @@ export function TimeOverview({ today }: { today: Date }) {
             : distance(hovered - day)}
         </span>
       </p>
+      <p className="percent">
+        {/* Rounded down, so it only says 100% once the year is over. */}
+        <b>{Math.floor(((shown - 1) / total) * 100)}%</b>
+        <span>{hovered === null ? "of the year passed" : "of the year"}</span>
+      </p>
       <div
         className="year"
         aria-hidden="true"
