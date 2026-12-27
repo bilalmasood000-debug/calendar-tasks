@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Calendar and tasks",
+  title: "Dayline",
   description: "Plan daily and weekly tasks, and give each one a time.",
   // How it looks when opened from an iPhone's home screen.
-  appleWebApp: { title: "Calendar", statusBarStyle: "default" },
+  appleWebApp: { title: "Dayline", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

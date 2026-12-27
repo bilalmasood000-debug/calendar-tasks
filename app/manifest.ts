@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Lets a phone or computer install the site like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Calendar and tasks",
-    short_name: "Calendar",
+    name: "Dayline",
+    short_name: "Dayline",
     description: "Plan daily and weekly tasks, and give each one a time.",
     start_url: "/",
     display: "standalone",

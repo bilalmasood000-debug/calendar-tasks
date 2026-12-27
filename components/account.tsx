@@ -191,7 +191,7 @@ function SignInForm({ taskCount, onDone }: SignInFormProps) {
   return (
     <form onSubmit={submit}>
       <p>
-        Sign in to see the same tasks on your phone and computer.
+        Sign in to Dayline to see the same tasks on your phone and computer.
         {taskCount > 0 &&
           ` The ${taskCount === 1 ? "task" : `${taskCount} tasks`} on this device will be added to your account.`}
       </p>

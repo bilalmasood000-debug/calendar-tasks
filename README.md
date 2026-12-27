@@ -1,4 +1,4 @@
-# Calendar and tasks
+# Dayline
 
 A personal planner: write daily and weekly tasks line by line, then give each one a time.
 
