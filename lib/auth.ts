@@ -2,6 +2,7 @@
 
 import type { AuthError, Session } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
+import { stopReminders, unsubscribe } from "./push";
 import { getSupabase, hasDatabase } from "./supabase";
 import { startSync, syncNow } from "./sync-engine";
 import {
@@ -65,6 +66,7 @@ export function startAuth() {
       if (event === "SIGNED_OUT") {
         // Unsent changes stay on this device until the same person returns.
         closeAccount();
+        void unsubscribe();
         setAuth({ status: "signed-out", email: null, resetting: false });
       }
     }, 0);
@@ -144,6 +146,7 @@ export async function signOut(): Promise<string | null> {
   if (Object.keys(queue).length > 0) {
     return "Some changes haven't been saved to your account yet. Connect to the internet and try again.";
   }
+  await stopReminders();
   // Leaves other devices signed in.
   const { error } = await getSupabase().auth.signOut({ scope: "local" });
   if (error) return explain(error);

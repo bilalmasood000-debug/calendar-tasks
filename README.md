@@ -22,7 +22,8 @@ The app uses the Supabase project set in `lib/supabase.ts`. To use another one:
 1. Create a project on [Supabase](https://supabase.com).
 2. In its SQL Editor, run the files in `supabase/migrations/` in order.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
-4. Restart `npm run dev`.
+4. For reminders, put that project's address in the `_schedule.sql` file before running it, and deploy `supabase/functions/send-reminders`.
+5. Restart `npm run dev`.
 
 ## Check your changes
 
@@ -46,7 +47,10 @@ npm run build
 | `lib/task-store.ts`                 | Saving and loading                                       |
 | `lib/sync.ts`, `lib/sync-engine.ts` | Keeping the account and this device the same             |
 | `lib/auth.ts`                       | Signing in and out                                       |
-| `supabase/`                         | The database table, its privacy rules and their tests    |
+| `lib/reminders.ts`, `lib/push.ts`   | Which reminders are due, and turning them on             |
+| `public/sw.js`                      | Shows a reminder when the app is closed                  |
+| `supabase/`                         | The database tables, their privacy rules and tests       |
+| `supabase/functions/`               | Sends the reminders. Runs on Supabase every minute       |
 | `lib/clock.ts`                      | Today's date and the current time                        |
 
 ## Plan

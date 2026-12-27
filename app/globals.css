@@ -979,3 +979,56 @@ dialog small {
     border-radius: 2px;
   }
 }
+.reminders {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.reminders legend {
+  padding: 0;
+  font-weight: 600;
+}
+.reminders p {
+  font-size: 14px;
+  margin: 2px 0 6px;
+}
+.reminders label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+.reminders input {
+  appearance: none;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 16px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.reminders input::before {
+  content: "";
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0004;
+  transition: translate 0.15s;
+}
+.reminders input:checked {
+  background: light-dark(#34c759, #30d158);
+}
+.reminders input:checked::before {
+  translate: 20px;
+}
+.reminders input:disabled {
+  opacity: 0.5;
+}

@@ -4,7 +4,7 @@
 // Only the changed fields are sent, so ticking a task off on the phone doesn't
 // undo a description written on the Mac.
 
-import { isTask, type Task } from "./tasks";
+import { isTask, type Task } from "./tasks.ts";
 
 export type Fields = Partial<Omit<Task, "id">>;
 export type Change =

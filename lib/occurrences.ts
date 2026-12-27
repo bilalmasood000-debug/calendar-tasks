@@ -1,8 +1,8 @@
 // Repeating tasks, one day at a time. A task holds its usual time, plus any
 // changes for single days (daily tasks) or single weeks (weekly tasks).
 
-import { isScheduled } from "./calendar";
-import { doneKey, type Change, type Task } from "./tasks";
+import { isScheduled } from "./calendar.ts";
+import { doneKey, type Change, type Task } from "./tasks.ts";
 
 export type Times = Pick<Task, "day" | "start" | "end">;
 export type SetTimes = { day: number | null; start: number; end: number };

@@ -1,0 +1,5 @@
+project_id = "calendar-tasks"
+
+# Started by the database's schedule, which sends its own secret instead.
+[functions.send-reminders]
+verify_jwt = false

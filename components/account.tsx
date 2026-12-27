@@ -13,7 +13,9 @@ import {
   signUp,
   useAuth,
 } from "@/lib/auth";
+import { useReminderPlace } from "@/lib/push";
 import { useSyncStatus, type SyncStatus } from "@/lib/sync-engine";
+import { Reminders } from "./reminders";
 
 const STATUS: Record<SyncStatus["state"], { label: string; detail: string }> = {
   idle: { label: "Account", detail: "" },
@@ -35,6 +37,7 @@ export function Account({ taskCount }: { taskCount: number }) {
   const auth = useAuth();
   const sync = useSyncStatus();
   const [open, setOpen] = useState(false);
+  useReminderPlace(auth.status === "signed-in");
   if (auth.status === "off" || auth.status === "loading") return null;
 
   const signedIn = auth.status === "signed-in";
@@ -104,6 +107,7 @@ function SignedIn({ email, sync, onDone }: SignedInProps) {
       <p>
         {STATUS[sync.state].detail} {sync.state === "problem" && sync.message}
       </p>
+      <Reminders />
       {error && (
         <p className="error" role="alert">
           {error}

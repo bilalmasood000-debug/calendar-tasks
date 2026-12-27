@@ -1,6 +1,6 @@
 // Rules for the Day, Week and Month views. Plain functions, like tasks.ts.
 
-import { mondayOf, type Task } from "./tasks";
+import { mondayOf, type Task } from "./tasks.ts";
 
 export const DAY_MINUTES = 1440;
 export const SNAP = 15;
