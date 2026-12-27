@@ -52,7 +52,7 @@ export function useTaskDrag(
         : DEFAULT_LENGTH;
     // A daily task happens every day anyway, so it stays in its column.
     const canChangeDay =
-      mode === "new" || (mode === "move" && task.kind === "weekly");
+      mode === "new" || (mode === "move" && task.kind !== "daily");
     let slot: Slot | null = null;
     let moving = false;
     let lastY = y0;

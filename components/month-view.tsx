@@ -1,7 +1,13 @@
 import { monthGrid } from "@/lib/calendar";
 import { COUNTRIES, holidaysOn } from "@/lib/holidays";
 import { isSkipped, taskOn } from "@/lib/occurrences";
-import { DAY_NAMES, WEEK_ORDER, toDateKey, type Task } from "@/lib/tasks";
+import {
+  DAY_NAMES,
+  WEEK_ORDER,
+  isDone,
+  toDateKey,
+  type Task,
+} from "@/lib/tasks";
 
 type Props = {
   month: Date;
@@ -25,8 +31,8 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
           (t) => t.kind === "daily" && !isSkipped(t, date),
         ).length;
         const due = tasks
-          .filter((t) => t.kind === "weekly")
-          .map((t) => taskOn(t, date))
+          .filter((t) => t.kind !== "daily")
+          .map((t) => taskOn(t, date, todayKey))
           .filter((t) => t !== null)
           .sort((a, b) => (a.start ?? DAY_END) - (b.start ?? DAY_END));
         const holidays = holidaysOn(date);
@@ -41,7 +47,7 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
             key={key}
             className={classes.filter(Boolean).join(" ")}
             aria-label={[
-              `${date.toDateString()}: ${due.length} weekly and ${daily} daily tasks`,
+              `${date.toDateString()}: ${due.length + daily} tasks, ${daily} of them daily`,
               ...holidays.map(
                 (h) =>
                   `${h.name} in ${h.countries.map((c) => COUNTRIES[c].name).join(", ")}`,
@@ -57,7 +63,10 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
               </em>
             ))}
             {due.slice(0, MAX_SHOWN).map((task) => (
-              <em key={task.id} className="weekly">
+              <em
+                key={task.id}
+                className={`${task.kind} ${isDone(task, date) ? "done" : ""}`}
+              >
                 {task.title}
               </em>
             ))}

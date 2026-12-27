@@ -18,6 +18,11 @@
   --t: light-dark(#dcebff, #0f3157);
   --x: light-dark(#00408a, #a9d1ff);
 }
+.once {
+  --c: light-dark(#28a745, #30d158);
+  --t: light-dark(#dcf5e2, #123b1e);
+  --x: light-dark(#0d5423, #a4ecb7);
+}
 .weekly {
   --c: light-dark(#ff9500, #ff9f0a);
   --t: light-dark(#ffe9d0, #4a2b09);
@@ -173,6 +178,36 @@ main {
   padding: 0 14px;
   font-weight: 600;
   color: var(--link);
+}
+.add:has(.planned) {
+  flex-wrap: wrap;
+}
+.planned {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 8px 0;
+}
+.add .planned button,
+.add .planned input {
+  flex: none;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.add .planned input {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+.add .planned button[aria-pressed="true"] {
+  background: var(--t);
+  color: var(--x);
 }
 .list h3 {
   font-size: 15px;
@@ -815,6 +850,10 @@ nav button[aria-current="page"] {
 .cell.outside strong {
   color: var(--mute);
   font-weight: 400;
+}
+.cell .done {
+  text-decoration: line-through;
+  opacity: 0.6;
 }
 .cell em {
   font-style: normal;

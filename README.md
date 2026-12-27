@@ -1,6 +1,6 @@
 # Dayline
 
-A personal planner: write daily and weekly tasks line by line, then give each one a time.
+A personal planner: write one-time, daily and weekly tasks line by line, then give each one a time.
 
 ## Run it on your Mac
 

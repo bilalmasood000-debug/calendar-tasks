@@ -20,6 +20,7 @@ import { usePlace } from "@/lib/place-store";
 import { prayersOn, type Place } from "@/lib/prayers";
 import {
   DAY_NAMES,
+  dateOf,
   formatTime,
   isDone,
   toDateKey,
@@ -59,17 +60,20 @@ export function CalendarGrid(props: Props) {
   const placing = selected && !isScheduled(selected) ? selected : null;
 
   // In the week view, "skipped" means a weekly task's whole week.
-  const relevant = tasks.filter(
-    (t) =>
-      (isDay || t.kind === "weekly") &&
-      (!isDay || t.day === null || t.day === days[0].getDay()),
-  );
+  const relevant = tasks.filter((t) => {
+    if (t.kind === "once") {
+      return !t.done[0] && dayKeys.includes(dateOf(t, todayKey) ?? "");
+    }
+    return isDay
+      ? t.day === null || t.day === days[0].getDay()
+      : t.kind === "weekly";
+  });
   const skipped = relevant.filter((t) => isSkipped(t, days[0]));
   const tray = tasks.filter(
     (t) =>
       !isScheduled(t) &&
       !skipped.includes(t) &&
-      (!isDay || relevant.includes(t) || t === selected),
+      ((!isDay && t.kind !== "once") || relevant.includes(t) || t === selected),
   );
 
   useLayoutEffect(() => {
@@ -179,7 +183,7 @@ export function CalendarGrid(props: Props) {
             const key = toDateKey(date);
             const placed = layOut(
               tasks
-                .map((t) => taskOn(t, date))
+                .map((t) => taskOn(t, date, todayKey))
                 .filter((t) => t !== null)
                 .filter(isScheduled),
             );

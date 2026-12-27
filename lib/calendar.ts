@@ -13,7 +13,7 @@ export function isScheduled(task: Task): task is Scheduled {
   return (
     task.start !== null &&
     task.end !== null &&
-    (task.kind === "daily" || task.day !== null)
+    (task.kind !== "weekly" || task.day !== null)
   );
 }
 

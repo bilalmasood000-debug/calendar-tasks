@@ -2,7 +2,7 @@
 // changes for single days (daily tasks) or single weeks (weekly tasks).
 
 import { isScheduled } from "./calendar.ts";
-import { doneKey, type Change, type Task } from "./tasks.ts";
+import { dateOf, doneKey, toDateKey, type Change, type Task } from "./tasks.ts";
 
 export type Times = Pick<Task, "day" | "start" | "end">;
 export type SetTimes = { day: number | null; start: number; end: number };
@@ -24,8 +24,11 @@ export function withTimesFor(task: Task, date: Date): Task | null {
   return { ...task, day, start, end };
 }
 
-/** Like withTimesFor, but also null when a weekly task is on another day. */
-export function taskOn(task: Task, date: Date): Task | null {
+/** Like withTimesFor, but also null when the task is on another day. */
+export function taskOn(task: Task, date: Date, todayKey: string): Task | null {
+  if (task.kind === "once") {
+    return dateOf(task, todayKey) === toDateKey(date) ? task : null;
+  }
   const occurrence = withTimesFor(task, date);
   if (occurrence?.kind === "weekly" && occurrence.day !== date.getDay()) {
     return null;
@@ -72,5 +75,5 @@ export function periodName(task: Task, date: Date): string {
     day: "numeric",
     month: "short",
   });
-  return task.kind === "daily" ? text : `the week of ${text}`;
+  return task.kind === "weekly" ? `the week of ${text}` : text;
 }

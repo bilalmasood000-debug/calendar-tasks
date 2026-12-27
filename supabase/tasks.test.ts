@@ -53,9 +53,20 @@ describe("rules", () => {
     ["a start without an end", "start_minute = 60"],
     ["an end before the start", "start_minute = 60, end_minute = 30"],
     ["a day that doesn't exist", "day = 7"],
+    ["a one-time task without a date", "kind = 'once'"],
+    ["a daily task with a date", "due_date = '2026-12-31'"],
+    ["an unknown kind", "kind = 'yearly'"],
   ])("refuses %s", async (_, change) => {
     await expect(
       queryAs(db, ann, `update tasks set ${change}`),
     ).rejects.toThrow(/check constraint/);
+  });
+  it("takes a one-time task with a date", async () => {
+    const { rows } = await queryAs(
+      db,
+      ann,
+      "insert into tasks (id, kind, title, due_date) values (gen_random_uuid(), 'once', 'Report', '2026-12-31') returning due_date::text",
+    );
+    expect(rows).toEqual([{ due_date: "2026-12-31" }]);
   });
 });

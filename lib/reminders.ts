@@ -54,9 +54,11 @@ export function dueTasks(
   timeZone: string,
   now: Date,
 ): Reminder[] {
-  return daysFrom(timeZone, now).flatMap(({ date, minutes }) =>
+  const days = daysFrom(timeZone, now);
+  const todayKey = toDateKey(days[0].date);
+  return days.flatMap(({ date, minutes }) =>
     tasks.flatMap((task) => {
-      const today = taskOn(task, date);
+      const today = taskOn(task, date, todayKey);
       if (!today || !isScheduled(today) || isDone(task, date)) return [];
       const minutesLeft = today.start - minutes;
       if (!isDue(minutesLeft)) return [];

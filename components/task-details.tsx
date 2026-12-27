@@ -13,26 +13,40 @@ import { updateTasks } from "@/lib/task-store";
 import {
   DAY_NAMES,
   DESCRIPTION_MAX,
+  LAST_DATE,
   TITLE_MAX,
   WEEK_ORDER,
+  canPlanFor,
+  dateOf,
+  fromDateKey,
   isDone,
   parseTimes,
   toggleDone,
   toTimeInput,
+  type Kind,
   type Task,
 } from "@/lib/tasks";
 import { TaskReader } from "./task-reader";
+
+const HEADINGS: Record<Kind, string> = {
+  once: "One-time task",
+  daily: "Daily task",
+  weekly: "Weekly task",
+};
 
 type Props = {
   task: Task;
   /** The day or week that "Mark as done" applies to. */
   date: Date;
+  todayKey: string;
   /** On the calendar, where one day can differ from the rest. */
   onCalendar: boolean;
   /** Straight to the form, for a task that has nothing to read yet. */
   startEditing: boolean;
   /** From the lists: go to the day or week it belongs to. */
   onShowOnCalendar: () => void;
+  /** A one-time task got another date. */
+  onDateChange: (dateKey: string) => void;
   onSkip: () => void;
   onClose: () => void;
   onDelete: () => void;
@@ -50,9 +64,11 @@ type TimeDraft = {
 export function TaskDetails({
   task,
   date,
+  todayKey,
   onCalendar,
   startEditing,
   onShowOnCalendar,
+  onDateChange,
   onSkip,
   onClose,
   onDelete,
@@ -60,7 +76,9 @@ export function TaskDetails({
   const [editing, setEditing] = useState(startEditing);
   const [title, setTitle] = useState(task.title);
   const [draft, setDraft] = useState<TimeDraft | null>(null);
-  const canChangeOnce = onCalendar && isScheduled(task);
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const repeats = task.kind !== "once";
+  const canChangeOnce = onCalendar && repeats && isScheduled(task);
   const change = changeOn(task, date);
   const [scope, setScope] = useState<"usual" | "once" | null>(null);
   const once =
@@ -122,11 +140,17 @@ export function TaskDetails({
 
   const className = isScheduled(task) ? "" : "unscheduled";
   const markDone = (
-    <button className="wide" onClick={() => save(toggleDone(task, date))}>
-      {done ? "Mark as not done" : "Mark as done"} for {periodName(task, date)}
+    <button
+      className="wide"
+      onClick={() =>
+        save(toggleDone(task, repeats ? date : fromDateKey(todayKey)))
+      }
+    >
+      {done ? "Mark as not done" : "Mark as done"}
+      {repeats && ` for ${periodName(task, date)}`}
     </button>
   );
-  const skip = onCalendar && (
+  const skip = onCalendar && repeats && (
     <button className="wide" onClick={onSkip}>
       Skip {periodName(task, date)}
     </button>
@@ -139,11 +163,11 @@ export function TaskDetails({
           <button onClick={() => setEditing(true)}>Edit</button>
           <button onClick={onClose}>Close</button>
         </div>
-        <TaskReader task={task} date={date} />
+        <TaskReader task={task} date={date} todayKey={todayKey} />
         {markDone}
         {!onCalendar && (
           <button className="wide" onClick={onShowOnCalendar}>
-            Show in {task.kind === "daily" ? "Day" : "Week"}
+            Show in {task.kind === "weekly" ? "Week" : "Day"}
           </button>
         )}
         {skip}
@@ -153,7 +177,7 @@ export function TaskDetails({
 
   return (
     <aside aria-label="Edit task" className={className}>
-      <h2>{task.kind === "daily" ? "Daily task" : "Weekly task"}</h2>
+      <h2>{HEADINGS[task.kind]}</h2>
       <label>
         Task
         <input
@@ -225,6 +249,25 @@ export function TaskDetails({
               </option>
             ))}
           </select>
+        </label>
+      )}
+      {task.kind === "once" && (
+        <label>
+          Date
+          <input
+            type="date"
+            min={todayKey}
+            max={LAST_DATE}
+            value={dateDraft ?? dateOf(task, todayKey) ?? ""}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDateDraft(next);
+              if (!canPlanFor(next, todayKey)) return;
+              save({ date: next });
+              onDateChange(next);
+            }}
+            onBlur={() => setDateDraft(null)}
+          />
         </label>
       )}
       <div className="two">

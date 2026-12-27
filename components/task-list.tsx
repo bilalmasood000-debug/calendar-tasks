@@ -4,17 +4,41 @@ import { changeOn, isSkipped, withTimesFor } from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
   DAY_NAMES,
+  LAST_DATE,
   TITLE_MAX,
+  canPlanFor,
   createTask,
+  dateOf,
   formatTime,
+  fromDateKey,
   groupTasks,
   isDone,
   titlesFromText,
+  toDateKey,
   toggleDone,
   type Kind,
   type Task,
 } from "@/lib/tasks";
+import { addDays } from "@/lib/calendar";
 import { ProgressRing } from "./progress-ring";
+
+const TEXT: Record<Kind, { heading: string; period: string; empty: string }> = {
+  once: {
+    heading: "One time",
+    period: "today",
+    empty: "Add the things you need to do once, like a call or a report.",
+  },
+  daily: {
+    heading: "Every day",
+    period: "today",
+    empty: "Add the things you do every day, one per line.",
+  },
+  weekly: {
+    heading: "Every week",
+    period: "this week",
+    empty: "Add the things you do once a week, one per line.",
+  },
+};
 
 type Props = {
   kind: Kind;
@@ -37,19 +61,32 @@ export function TaskList({
   onEdit,
 }: Props) {
   const [draft, setDraft] = useState("");
+  const [plannedFor, setPlannedFor] = useState<string | null>(null);
+  const todayKey = toDateKey(today);
+  const { heading, period, empty } = TEXT[kind];
   const mine = tasks.filter((t) => t.kind === kind);
-  const due = mine.filter((t) => !isSkipped(t, today));
+  const due = mine.filter((t) =>
+    kind === "once"
+      ? t.done[0] === todayKey ||
+        (!t.done[0] && dateOf(t, todayKey) === todayKey)
+      : !isSkipped(t, today),
+  );
   const doneCount = due.filter((t) => isDone(t, today)).length;
 
   function add(text: string) {
+    const planned =
+      plannedFor && canPlanFor(plannedFor, todayKey) ? plannedFor : todayKey;
     const now = Date.now();
     const added = titlesFromText(text).map((title, i) => {
       // A millisecond apart, so a pasted list keeps its order.
       const createdAt = new Date(now + i).toISOString();
-      return createTask(kind, title, crypto.randomUUID(), createdAt);
+      const id = crypto.randomUUID();
+      const date = kind === "once" ? planned : null;
+      return createTask(kind, title, id, createdAt, date);
     });
     if (added.length) updateTasks((all) => [...all, ...added]);
     setDraft("");
+    setPlannedFor(null);
   }
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -69,13 +106,13 @@ export function TaskList({
     <section className={`list ${kind}`} aria-labelledby={`${kind}-heading`}>
       <div className="top">
         <div>
-          <h2 id={`${kind}-heading`}>
-            {kind === "daily" ? "Every day" : "Every week"}
-          </h2>
+          <h2 id={`${kind}-heading`}>{heading}</h2>
           <p>
-            {mine.length
-              ? `${doneCount} of ${due.length} done ${kind === "daily" ? "today" : "this week"}`
-              : "No tasks yet"}
+            {due.length > 0 || (mine.length > 0 && kind !== "once")
+              ? `${doneCount} of ${due.length} done ${period}`
+              : mine.length > 0
+                ? "Nothing due today"
+                : "No tasks yet"}
           </p>
         </div>
         <ProgressRing value={due.length ? doneCount / due.length : 0} />
@@ -91,15 +128,16 @@ export function TaskList({
           onPaste={onPaste}
         />
         <button>Add</button>
+        {kind === "once" && (
+          <DatePicker
+            today={today}
+            value={plannedFor ?? todayKey}
+            onChange={setPlannedFor}
+          />
+        )}
       </form>
-      {mine.length === 0 && (
-        <p className="empty">
-          {kind === "daily"
-            ? "Add the things you do every day, one per line."
-            : "Add the things you do once a week, one per line."}
-        </p>
-      )}
-      {groupTasks(tasks, kind).map((group) => (
+      {mine.length === 0 && <p className="empty">{empty}</p>}
+      {groupTasks(tasks, kind, today).map((group) => (
         <div key={group.label}>
           <h3>{group.label}</h3>
           <ul>
@@ -128,6 +166,44 @@ export function TaskList({
   );
 }
 
+type DatePickerProps = {
+  today: Date;
+  value: string;
+  onChange: (dateKey: string) => void;
+};
+
+/** The day for the task being typed. Most are for today or tomorrow. */
+function DatePicker({ today, value, onChange }: DatePickerProps) {
+  const todayKey = toDateKey(today);
+  const quick = [
+    { label: "Today", key: todayKey },
+    { label: "Tomorrow", key: toDateKey(addDays(today, 1)) },
+  ];
+  return (
+    <div className="planned">
+      {quick.map(({ label, key }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+        >
+          {label}
+        </button>
+      ))}
+      <input
+        type="date"
+        aria-label="Date"
+        required
+        min={todayKey}
+        max={LAST_DATE}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
 type RowProps = {
   task: Task;
   today: Date;
@@ -140,7 +216,8 @@ type RowProps = {
 
 /** The time shown under a task, with what's different today or this week. */
 function timeText(task: Task, today: Date): string {
-  const period = task.kind === "daily" ? "today" : "this week";
+  if (task.kind === "once") return onceText(task, toDateKey(today));
+  const { period } = TEXT[task.kind];
   const now = withTimesFor(task, today);
   if (!now) return `Skipped ${period}`;
   if (now.start === null || now.end === null) return "Set a time";
@@ -149,6 +226,26 @@ function timeText(task: Task, today: Date): string {
   const day =
     now.day !== null && now.day !== task.day ? `${DAY_NAMES[now.day]}, ` : "";
   return `${day}${times} ${period}`;
+}
+
+/** The group heading already says "Today" or "Tomorrow". */
+function onceText(task: Task, todayKey: string): string {
+  const { date, done, start, end } = task;
+  const short = (key: string) =>
+    fromDateKey(key).toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+  if (done[0]) return `Finished ${short(done[0])}`;
+  const parts: string[] = [];
+  const tomorrowKey = toDateKey(addDays(fromDateKey(todayKey), 1));
+  if (date && date > tomorrowKey) parts.push(short(date));
+  if (start !== null && end !== null) {
+    parts.push(`${formatTime(start)} to ${formatTime(end)}`);
+  }
+  if (date && date < todayKey) parts.push(`moved from ${short(date)}`);
+  return parts.join(", ") || "Set a time";
 }
 
 function TaskRow({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canPlanFor,
   createTask,
   formatTime,
   groupTasks,
@@ -79,6 +80,7 @@ describe("times", () => {
 });
 
 describe("groups", () => {
+  const today = new Date(2026, 11, 27);
   it("puts daily tasks in time order by part of the day", () => {
     const groups = groupTasks(
       [
@@ -88,6 +90,7 @@ describe("groups", () => {
         task({ id: "seven", start: 420, end: 450 }),
       ],
       "daily",
+      today,
     );
     expect(groups.map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
       ["Morning", ["seven", "nine"]],
@@ -99,6 +102,7 @@ describe("groups", () => {
     const groups = groupTasks(
       [null, 0, 1].map((day) => task({ kind: "weekly", day })),
       "weekly",
+      today,
     );
     expect(groups.map((g) => g.label)).toEqual([
       "Monday",
@@ -108,15 +112,67 @@ describe("groups", () => {
   });
 });
 
+describe("one-time tasks", () => {
+  const today = new Date(2026, 11, 27);
+  const once = (id: string, date: string, change: Partial<Task> = {}) =>
+    task({ kind: "once", id, date, ...change });
+
+  it("are listed by how soon they are, late ones first under today", () => {
+    const groups = groupTasks(
+      [
+        once("later", "2027-01-03"),
+        once("tomorrow", "2026-12-28"),
+        once("no time", "2026-12-27"),
+        once("late", "2026-12-20", { start: 540, end: 600 }),
+        once("sooner", "2026-12-29"),
+        once("done", "2026-12-20", { done: ["2026-12-26"] }),
+        once("long done", "2026-12-01", { done: ["2026-12-02"] }),
+      ],
+      "once",
+      today,
+    );
+    expect(groups.map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
+      ["Today", ["late", "no time"]],
+      ["Tomorrow", ["tomorrow"]],
+      ["Later", ["sooner", "later"]],
+      ["Done", ["done"]],
+    ]);
+  });
+  it("stay done on every later day", () => {
+    const done = toggleDone(once("a", "2026-12-20"), today);
+    expect(done.done).toEqual(["2026-12-27"]);
+    expect(isDone(done, new Date(2027, 5, 1))).toBe(true);
+    expect(toggleDone(done, new Date(2026, 11, 28)).done).toEqual([]);
+  });
+  it("only take real dates from today on", () => {
+    const can = (date: string) => canPlanFor(date, "2026-12-27");
+    expect(can("2026-12-27")).toBe(true);
+    for (const date of ["", "2026-12-26", "0002-12-31", "20277-01-01"]) {
+      expect(can(date)).toBe(false);
+    }
+  });
+  it("must have a date to be read back, and others must not", () => {
+    const saved = (t: Task) => parseSaved(JSON.stringify([t]));
+    expect(saved(once("a", "2026-12-20"))).not.toBeNull();
+    expect(saved(task({ kind: "once" }))).toBeNull();
+    expect(saved(task({ date: "2026-12-20" }))).toBeNull();
+  });
+});
+
 describe("text and saved data", () => {
   it("makes one task per line", () => {
     expect(titlesFromText(" Walk \r\n\nRead\n")).toEqual(["Walk", "Read"]);
   });
-  it("upgrades tasks saved before one-off changes existed", () => {
-    const { changes, createdAt, ...old } = task({});
-    expect([changes, createdAt]).toEqual([{}, ""]);
+  it("upgrades tasks saved before some fields existed", () => {
+    const { changes, createdAt, date, ...old } = task({});
+    expect([changes, createdAt, date]).toEqual([{}, "", null]);
     expect(parseSaved(JSON.stringify([old]))).toEqual([
-      { ...old, changes: {}, createdAt: "1970-01-01T00:00:00.000Z" },
+      {
+        ...old,
+        date: null,
+        changes: {},
+        createdAt: "1970-01-01T00:00:00.000Z",
+      },
     ]);
   });
   it("reads back what was saved and refuses anything else", () => {

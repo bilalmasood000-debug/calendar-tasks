@@ -1,10 +1,18 @@
 import { useMemo } from "react";
 import { withTimesFor } from "@/lib/occurrences";
 import { parseNotes, siteOf, splitLinks } from "@/lib/notes";
-import { DAY_NAMES, formatTime, type Task } from "@/lib/tasks";
+import {
+  DAY_NAMES,
+  dateOf,
+  formatTime,
+  fromDateKey,
+  type Task,
+} from "@/lib/tasks";
+
+type Props = { task: Task; date: Date; todayKey: string };
 
 /** The task as something to read. Editing is a separate step. */
-export function TaskReader({ task, date }: { task: Task; date: Date }) {
+export function TaskReader({ task, date, todayKey }: Props) {
   const { parts, request } = useMemo(
     () => parseNotes(task.description),
     [task.description],
@@ -12,7 +20,7 @@ export function TaskReader({ task, date }: { task: Task; date: Date }) {
   return (
     <>
       <h2>{task.title}</h2>
-      <p className="when">{whenText(task, date)}</p>
+      <p className="when">{whenText(task, date, todayKey)}</p>
       <div className="notes">
         {parts.map((part, i) => {
           if (part.type === "heading") return <h3 key={i}>{part.text}</h3>;
@@ -71,15 +79,20 @@ function Linked({ text }: { text: string }) {
   );
 }
 
-function whenText(task: Task, date: Date): string {
+function whenText(task: Task, date: Date, todayKey: string): string {
   const now = withTimesFor(task, date);
-  const repeat =
-    task.kind === "daily"
-      ? "Every day"
-      : now && now.day !== null
-        ? `Every ${DAY_NAMES[now.day]}`
-        : "Every week";
-  if (!now) return `${repeat}, skipped this time`;
-  if (now.start === null || now.end === null) return `${repeat}, no time set`;
-  return `${repeat}, ${formatTime(now.start)} to ${formatTime(now.end)}`;
+  let day = "Every day";
+  if (task.kind === "weekly") {
+    day =
+      now && now.day !== null ? `Every ${DAY_NAMES[now.day]}` : "Every week";
+  }
+  if (task.kind === "once") {
+    day = fromDateKey(dateOf(task, todayKey) ?? todayKey).toLocaleDateString(
+      "en-GB",
+      { weekday: "long", day: "numeric", month: "long" },
+    );
+  }
+  if (!now) return `${day}, skipped this time`;
+  if (now.start === null || now.end === null) return `${day}, no time set`;
+  return `${day}, ${formatTime(now.start)} to ${formatTime(now.end)}`;
 }

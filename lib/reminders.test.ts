@@ -38,6 +38,20 @@ describe("task reminders", () => {
     expect(key(daily(five + 5), at("16:55"))).not.toBe(first);
   });
 
+  it("come on the day of a one-time task, or on today when it is late", () => {
+    const once = (date: string): Task => ({
+      ...createTask("once", "Report", "report", "", date),
+      start: five,
+      end: five + 60,
+    });
+    const soon = ["Starts in 10 minutes, at 5 PM"];
+    expect(bodies(once("2026-12-27"), at("16:50"))).toEqual(soon);
+    expect(bodies(once("2026-12-24"), at("16:50"))).toEqual(soon);
+    expect(bodies(once("2026-12-28"), at("16:50"))).toEqual([]);
+    const finished = toggleDone(once("2026-12-27"), sunday);
+    expect(bodies(finished, at("16:50"))).toEqual([]);
+  });
+
   it("follow the device's time zone", () => {
     // 4:50 PM in Lahore is 3:50 PM in Dubai.
     expect(bodies(daily(five), at("16:50"), "Asia/Dubai")).toEqual([]);

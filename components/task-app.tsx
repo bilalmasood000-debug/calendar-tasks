@@ -14,7 +14,14 @@ import {
   withTimesFor,
 } from "@/lib/occurrences";
 import { updateTasks, useTasks } from "@/lib/task-store";
-import { formatTime, fromDateKey, toDateKey, type Task } from "@/lib/tasks";
+import {
+  dateOf,
+  formatTime,
+  fromDateKey,
+  toDateKey,
+  type Kind,
+  type Task,
+} from "@/lib/tasks";
 import { Account } from "./account";
 import { CalendarGrid } from "./calendar-grid";
 import { Clock } from "./clock";
@@ -38,6 +45,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "week", label: "Week" },
   { id: "month", label: "Month" },
 ];
+const KINDS: Kind[] = ["once", "daily", "weekly"];
 const MORNING = 8 * 60;
 
 function titleFor(view: View, date: Date, today: Date): string {
@@ -127,14 +135,19 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
     show("day", nextDate);
   }
 
-  /** A daily task opens the day, a weekly task opens the week. */
+  /** A weekly task opens the week, the others open their day. */
   function openOnCalendar(task: Task) {
     const now = withTimesFor(task, today) ?? task;
     const inWeek = weekOf(today).find((d) => d.getDay() === now.day);
-    const target = task.kind === "weekly" && inWeek ? inWeek : today;
+    const target =
+      task.kind === "once"
+        ? fromDateKey(dateOf(task, todayKey) ?? todayKey)
+        : task.kind === "weekly" && inWeek
+          ? inWeek
+          : today;
     setSelection({ id: task.id, dateKey: toDateKey(target) });
     show(
-      task.kind === "daily" ? "day" : "week",
+      task.kind === "weekly" ? "week" : "day",
       target,
       isScheduled(now) ? now.start : MORNING,
     );
@@ -152,18 +165,19 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
       updateTasks((all) => all.map((t) => (t.id === id ? next(t) : t)));
     apply(change);
     // Only the schedule goes back, so later edits to the text are kept.
-    const { day, start, end, changes } = before;
+    const { day, date, start, end, changes } = before;
     setUndo({
       message,
-      run: () => apply((t) => ({ ...t, day, start, end, changes })),
+      run: () => apply((t) => ({ ...t, day, date, start, end, changes })),
     });
   }
 
   function schedule(moved: Task, slot: Slot, from: string) {
     const task = tasks.find((t) => t.id === moved.id);
     if (!task) return;
-    if (!isScheduled(task)) applyMove({ task, slot, from }, "usual");
-    else if (changeOn(task, fromDateKey(from))) {
+    if (task.kind === "once" || !isScheduled(task)) {
+      applyMove({ task, slot, from }, "usual");
+    } else if (changeOn(task, fromDateKey(from))) {
       applyMove({ task, slot, from }, "once");
     } else setPendingMove({ task, slot, from });
   }
@@ -181,7 +195,10 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
       (t) =>
         scope === "once"
           ? setTimesOnce(t, day0, { day, start, end })
-          : setUsualTimes(t, { day, start, end }),
+          : {
+              ...setUsualTimes(t, { day, start, end }),
+              date: t.kind === "once" ? dateKey : null,
+            },
     );
     setPendingMove(null);
     // On a phone the details would cover the task that was just placed.
@@ -269,7 +286,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
           <div className="lists">
             <TimeOverview today={today} />
             <div className="columns">
-              {(["daily", "weekly"] as const).map((kind) => (
+              {KINDS.map((kind) => (
                 <TaskList
                   key={kind}
                   kind={kind}
@@ -315,9 +332,11 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
             key={`${selected.id} ${selection.dateKey} ${selection.edit}`}
             task={selected}
             date={fromDateKey(selection.dateKey)}
+            todayKey={todayKey}
             onCalendar={view !== "tasks"}
             startEditing={selection.edit ?? false}
             onShowOnCalendar={() => openOnCalendar(selected)}
+            onDateChange={(dateKey) => setDate(fromDateKey(dateKey))}
             onSkip={() => skip(selected, selection.dateKey)}
             onClose={closeDetails}
             onDelete={() => remove(selected)}
