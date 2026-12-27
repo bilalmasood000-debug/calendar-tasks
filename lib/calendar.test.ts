@@ -5,8 +5,8 @@ import {
   monthGrid,
   moveTo,
   resizeTo,
-  timeProgress,
   weekOf,
+  yearProgress,
   type Scheduled,
 } from "./calendar";
 import { createTask, toDateKey, type Task } from "./tasks";
@@ -36,19 +36,18 @@ describe("dates", () => {
 });
 
 describe("time passed", () => {
-  it("counts days in the week, month and year", () => {
-    expect(timeProgress(new Date(2026, 11, 27))).toEqual({
-      week: { day: 7, total: 7 },
-      month: { day: 27, total: 31 },
-      year: { day: 361, total: 365 },
+  it("counts days in the year", () => {
+    expect(yearProgress(new Date(2026, 11, 27))).toEqual({
+      day: 361,
+      total: 365,
     });
   });
   it("handles leap years and the first day", () => {
-    expect(timeProgress(new Date(2028, 11, 31)).year).toEqual({
+    expect(yearProgress(new Date(2028, 11, 31))).toEqual({
       day: 366,
       total: 366,
     });
-    expect(timeProgress(new Date(2027, 0, 1)).year.day).toBe(1);
+    expect(yearProgress(new Date(2027, 0, 1)).day).toBe(1);
   });
 });
 

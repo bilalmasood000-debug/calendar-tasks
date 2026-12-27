@@ -1,78 +1,94 @@
-import { timeProgress, type Period } from "@/lib/calendar";
+"use client";
 
-/** How much of the week, month and year has gone. */
+import { useState, type PointerEvent } from "react";
+import { yearProgress } from "@/lib/calendar";
+
+/** The year as a line that climbs from 1 January and ends at today. */
 export function TimeOverview({ today }: { today: Date }) {
-  const { week, month, year } = timeProgress(today);
-  const monthsBefore = today.getMonth();
+  const { day, total } = yearProgress(today);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const year = today.getFullYear();
+  const shown = hovered ?? day;
+  const now = (day / total) * 100;
+
+  function point(event: PointerEvent<HTMLDivElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const at = Math.ceil(((event.clientX - left) / width) * total);
+    setHovered(Math.min(total, Math.max(1, at)));
+  }
 
   return (
     <section className="overview" aria-label="Time passed">
-      <Card
-        title="This week"
-        period={week}
-        fills={daysAsFills(week)}
-        labels={[..."MTWTFSS"]}
-      />
-      <Card
-        title={today.toLocaleDateString("en-GB", { month: "long" })}
-        period={month}
-        fills={daysAsFills(month)}
-        labels={Array.from({ length: month.total }, (_, i) =>
-          i % 7 === 0 ? String(i + 1) : "",
+      <h2>
+        {hovered === null
+          ? year
+          : new Date(year, 0, hovered).toLocaleDateString("en-GB", {
+              weekday: "short",
+              day: "numeric",
+              month: "long",
+            })}
+      </h2>
+      <p>
+        <b>
+          Day {shown} of {total}
+        </b>
+        <span>
+          {hovered === null
+            ? `${day - 1} passed, ${total - day} left`
+            : distance(hovered - day)}
+        </span>
+      </p>
+      <div
+        className="year"
+        aria-hidden="true"
+        onPointerDown={point}
+        onPointerMove={point}
+        onPointerLeave={() => setHovered(null)}
+        onPointerCancel={() => setHovered(null)}
+      >
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="year-area" x1="0" y1="0" x2="0" y2="1">
+              <stop className="area-top" offset="0" />
+              <stop className="area-end" offset="1" />
+            </linearGradient>
+          </defs>
+          <path
+            d={`M0 100L${now} ${100 - now}V100Z`}
+            fill="url(#year-area)"
+            stroke="none"
+          />
+          <path className="ahead" d={`M${now} ${100 - now}L100 0`} />
+          <path className="passed" d={`M0 100L${now} ${100 - now}`} />
+        </svg>
+        {hovered !== null && hovered !== day && (
+          <Dot className="hovered" at={(hovered / total) * 100} />
         )}
-      />
-      <Card
-        title={String(today.getFullYear())}
-        period={year}
-        fills={Array.from({ length: 12 }, (_, i) => {
-          if (i === monthsBefore) return month.day / month.total;
-          return i < monthsBefore ? 1 : 0;
-        })}
-        current={monthsBefore}
-        labels={[..."JFMAMJJASOND"]}
-      />
+        <Dot className="today" at={now} />
+      </div>
+      <ol className="months" aria-hidden="true">
+        {[..."JFMAMJJASOND"].map((letter, month) => (
+          <li
+            key={month}
+            className={month === today.getMonth() ? "current" : ""}
+            // As wide as the month is long, so it sits under its own days.
+            style={{ flexGrow: new Date(year, month + 1, 0).getDate() }}
+          >
+            {letter}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-const daysAsFills = ({ day, total }: Period) =>
-  Array.from({ length: total }, (_, i) => (i < day ? 1 : 0));
+const Dot = ({ className, at }: { className: string; at: number }) => (
+  <i className={className} style={{ left: `${at}%`, bottom: `${at}%` }} />
+);
 
-type CardProps = {
-  title: string;
-  period: Period;
-  /** How full each segment is, 0 to 1. */
-  fills: number[];
-  labels: string[];
-  /** The segment that holds today. Defaults to today's day. */
-  current?: number;
-};
-
-function Card({ title, period, fills, labels, current }: CardProps) {
-  const { day, total } = period;
-  const left = total - day;
-  const now = current ?? day - 1;
-  return (
-    <div>
-      <h2>{title}</h2>
-      <p>
-        <b>
-          Day {day} of {total}
-        </b>
-        <span>
-          {day - 1} passed, {left} left
-        </span>
-      </p>
-      <ol aria-hidden="true">
-        {fills.map((fill, i) => (
-          <li key={i} className={i === now ? "now-segment" : ""}>
-            <i>
-              <i style={{ width: `${fill * 100}%` }} />
-            </i>
-            {labels[i]}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
+function distance(days: number): string {
+  if (days === 0) return "Today";
+  const count = Math.abs(days);
+  const unit = count === 1 ? "day" : "days";
+  return days < 0 ? `${count} ${unit} ago` : `In ${count} ${unit}`;
 }

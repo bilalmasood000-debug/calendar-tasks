@@ -88,21 +88,14 @@ export function layOut(tasks: Scheduled[]): Placed[] {
 }
 
 /** Today counts as `day`, so `day - 1` days have fully passed. */
-export type Period = { day: number; total: number };
-
-export function timeProgress(
-  today: Date,
-): Record<"week" | "month" | "year", Period> {
-  const [y, m, d] = [today.getFullYear(), today.getMonth(), today.getDate()];
+export function yearProgress(today: Date): { day: number; total: number } {
+  const year = today.getFullYear();
   // Counted in UTC, where every day is exactly 24 hours long.
-  const daysBetween = (from: number, to: number) => (to - from) / 86_400_000;
-  const newYear = Date.UTC(y, 0, 1);
+  const daysSinceNewYear = (time: number) =>
+    (time - Date.UTC(year, 0, 1)) / 86_400_000;
   return {
-    week: { day: ((today.getDay() + 6) % 7) + 1, total: 7 },
-    month: { day: d, total: new Date(y, m + 1, 0).getDate() },
-    year: {
-      day: daysBetween(newYear, Date.UTC(y, m, d)) + 1,
-      total: daysBetween(newYear, Date.UTC(y + 1, 0, 1)),
-    },
+    day:
+      daysSinceNewYear(Date.UTC(year, today.getMonth(), today.getDate())) + 1,
+    total: daysSinceNewYear(Date.UTC(year + 1, 0, 1)),
   };
 }
