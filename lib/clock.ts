@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { toDateKey } from "./tasks";
 
 function subscribe(listener: () => void) {
-  const timer = setInterval(listener, 15_000);
+  const timer = setInterval(listener, 1000);
   document.addEventListener("visibilitychange", listener);
   return () => {
     clearInterval(timer);

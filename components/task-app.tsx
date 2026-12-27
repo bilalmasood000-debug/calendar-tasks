@@ -17,6 +17,7 @@ import { updateTasks, useTasks } from "@/lib/task-store";
 import { formatTime, fromDateKey, toDateKey, type Task } from "@/lib/tasks";
 import { Account } from "./account";
 import { CalendarGrid } from "./calendar-grid";
+import { Clock } from "./clock";
 import { MonthView } from "./month-view";
 import { ScopeDialog } from "./scope-dialog";
 import { TaskDetails } from "./task-details";
@@ -217,7 +218,15 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
   return (
     <>
       <header>
-        <h1>{titleFor(view, date, today)}</h1>
+        <h1>
+          {titleFor(view, date, today)}
+          {view === "tasks" && (
+            <>
+              {" "}
+              <Clock />
+            </>
+          )}
+        </h1>
         {view !== "tasks" && (
           <div className="step">
             <button aria-label="Previous" onClick={() => step(-1)}>

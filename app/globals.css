@@ -79,6 +79,12 @@ h1 {
   margin: 0;
   flex: 1 1 230px;
 }
+h1 time {
+  color: var(--mute);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 main {
   flex: 1;
   min-height: 0;

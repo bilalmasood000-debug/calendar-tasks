@@ -56,4 +56,4 @@ npm run build
 - [x] 3. Week and month views
 - [x] 4. Repeating tasks, with changes to a single day
 - [x] 5. Login and database
-- [ ] 6. Publish on the web
+- [ ] 6. Publish on the web (home-screen icon ready)
