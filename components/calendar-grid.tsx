@@ -25,6 +25,7 @@ import {
   toDateKey,
   type Task,
 } from "@/lib/tasks";
+import { HolidayBar } from "./holiday-bar";
 import { PrayerBar } from "./prayer-bar";
 import { useTaskDrag, type DragMode, type Slot } from "./use-task-drag";
 
@@ -96,6 +97,7 @@ export function CalendarGrid(props: Props) {
   return (
     <div className={`calendar ${placing ? "placing" : ""}`}>
       <PrayerBar day={isDay ? days[0] : null} />
+      <HolidayBar days={days} />
       {tray.length > 0 && (
         <div className="tray">
           <span>

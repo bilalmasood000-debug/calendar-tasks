@@ -1,4 +1,5 @@
 import { monthGrid } from "@/lib/calendar";
+import { COUNTRIES, holidaysOn } from "@/lib/holidays";
 import { isSkipped, taskOn } from "@/lib/occurrences";
 import { DAY_NAMES, WEEK_ORDER, toDateKey, type Task } from "@/lib/tasks";
 
@@ -28,6 +29,7 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
           .map((t) => taskOn(t, date))
           .filter((t) => t !== null)
           .sort((a, b) => (a.start ?? DAY_END) - (b.start ?? DAY_END));
+        const holidays = holidaysOn(date);
         const more = due.length - MAX_SHOWN;
         const classes = [
           "cell",
@@ -38,10 +40,22 @@ export function MonthView({ month, tasks, todayKey, onOpenDay }: Props) {
           <button
             key={key}
             className={classes.filter(Boolean).join(" ")}
-            aria-label={`${date.toDateString()}: ${due.length} weekly and ${daily} daily tasks`}
+            aria-label={[
+              `${date.toDateString()}: ${due.length} weekly and ${daily} daily tasks`,
+              ...holidays.map(
+                (h) =>
+                  `${h.name} in ${h.countries.map((c) => COUNTRIES[c].name).join(", ")}`,
+              ),
+            ].join(". ")}
             onClick={() => onOpenDay(date)}
           >
             <strong>{date.getDate()}</strong>
+            {holidays.map(({ name, countries }) => (
+              <em key={name} className="holiday">
+                {countries.map((code) => COUNTRIES[code].flag).join("")}
+                <span> {name}</span>
+              </em>
+            ))}
             {due.slice(0, MAX_SHOWN).map((task) => (
               <em key={task.id} className="weekly">
                 {task.title}

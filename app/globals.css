@@ -917,6 +917,40 @@ nav button[aria-current="page"] {
   color: var(--redt);
   font-weight: 600;
 }
+.holiday,
+.holiday-bar {
+  --t: light-dark(#f1e8fd, #34224d);
+  --x: light-dark(#5b2a94, #d9c2fb);
+}
+.holiday-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 8px clamp(16px, 2.6vw, 32px);
+  border-bottom: 1px solid var(--line);
+  max-height: 132px;
+  overflow: auto;
+  font-size: 14px;
+}
+.holiday-bar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--t);
+  color: var(--x);
+}
+.holiday-bar i {
+  font-style: normal;
+}
+.holiday-bar small {
+  font-size: 13px;
+  opacity: 0.85;
+}
 .prayer-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1102,6 +1136,16 @@ dialog small {
   }
   .cell em {
     padding: 1px 3px;
+  }
+  /* Flags only: the name is on the day itself. */
+  .cell .holiday {
+    padding: 1px 0;
+    font-size: 11px;
+    text-align: center;
+    text-overflow: clip;
+  }
+  .cell .holiday span {
+    display: none;
   }
   .month {
     grid-auto-rows: minmax(80px, 1fr);
