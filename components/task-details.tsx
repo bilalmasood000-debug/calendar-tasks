@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isScheduled } from "@/lib/calendar";
+import { linksIn } from "@/lib/links";
 import {
   changeOn,
   clearChange,
@@ -67,6 +68,7 @@ export function TaskDetails({
   const to = typed ? typed.to : toTimeInput(shown.end);
   const done = isDone(task, date);
   const times = readTimes(from, to);
+  const links = linksIn(task.description);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -146,6 +148,17 @@ export function TaskDetails({
           onChange={(e) => save({ description: e.target.value })}
         />
       </label>
+      {links.length > 0 && (
+        <ul className="task-links" aria-label="Links in the description">
+          {links.map(({ url, label }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {canChangeOnce && (
         <fieldset className="scope">
           <legend>Change the time for</legend>
