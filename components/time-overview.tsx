@@ -3,7 +3,7 @@
 import { useState, type PointerEvent } from "react";
 import { yearProgress } from "@/lib/calendar";
 
-/** The year as a line that climbs from 1 January and ends at today. */
+/** The year as a straight line, coloured up to a dot at today. */
 export function TimeOverview({ today }: { today: Date }) {
   const { day, total } = yearProgress(today);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -46,21 +46,7 @@ export function TimeOverview({ today }: { today: Date }) {
         onPointerLeave={() => setHovered(null)}
         onPointerCancel={() => setHovered(null)}
       >
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="year-area" x1="0" y1="0" x2="0" y2="1">
-              <stop className="area-top" offset="0" />
-              <stop className="area-end" offset="1" />
-            </linearGradient>
-          </defs>
-          <path
-            d={`M0 100L${now} ${100 - now}V100Z`}
-            fill="url(#year-area)"
-            stroke="none"
-          />
-          <path className="ahead" d={`M${now} ${100 - now}L100 0`} />
-          <path className="passed" d={`M0 100L${now} ${100 - now}`} />
-        </svg>
+        <i className="passed" style={{ width: `${now}%` }} />
         {hovered !== null && hovered !== day && (
           <Dot className="hovered" at={(hovered / total) * 100} />
         )}
@@ -83,7 +69,7 @@ export function TimeOverview({ today }: { today: Date }) {
 }
 
 const Dot = ({ className, at }: { className: string; at: number }) => (
-  <i className={className} style={{ left: `${at}%`, bottom: `${at}%` }} />
+  <i className={className} style={{ left: `${at}%` }} />
 );
 
 function distance(days: number): string {
