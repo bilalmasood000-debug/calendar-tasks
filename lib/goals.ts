@@ -13,7 +13,7 @@ import {
 } from "./tasks.ts";
 
 /** Few enough to keep in mind. */
-export const MAX_GOALS = 4;
+export const MAX_GOALS = 6;
 
 const DECEMBER = 11;
 
