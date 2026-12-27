@@ -1,7 +1,10 @@
 // All the task rules live here as plain functions, with no React and no
 // storage, so they are easy to test and can be reused by the calendar views.
 
-export type Kind = "daily" | "weekly" | "once";
+/** The kinds of task that have their own list. */
+export type ListKind = "daily" | "weekly" | "once";
+/** Goals are saved with the tasks. Their rules are in goals.ts. */
+export type Kind = ListKind | "goal";
 
 /** A different time, or no task at all, on one day (or in one week). */
 export type Change =
@@ -15,14 +18,19 @@ export type Task = {
   description: string;
   /** Weekly tasks only: 0 is Sunday, 6 is Saturday. Null until scheduled. */
   day: number | null;
-  /** One-time tasks only: the day it is planned for, as YYYY-MM-DD. */
+  /**
+   * One-time tasks: the day it is planned for, as YYYY-MM-DD.
+   * Goals: the last day to reach it.
+   */
   date: string | null;
+  /** The id of the goal this task works towards. */
+  goal: string | null;
   /** Minutes after midnight. Start and end are either both set or both null. */
   start: number | null;
   end: number | null;
   /**
    * The days (daily) or weeks (weekly) this was ticked off, as YYYY-MM-DD.
-   * A one-time task has at most one: the day it was finished.
+   * One-time tasks and goals have at most one: the day it was finished.
    */
   done: string[];
   /** One-off changes, under the same keys as `done`. */
@@ -91,15 +99,17 @@ export function canPlanFor(dateKey: string, todayKey: string): boolean {
   return DATE_KEY.test(dateKey) && dateKey >= todayKey && dateKey <= LAST_DATE;
 }
 
+const isOneOff = ({ kind }: Task) => kind === "once" || kind === "goal";
+
 export function isDone(task: Task, date: Date): boolean {
-  if (task.kind === "once") return task.done.length > 0;
+  if (isOneOff(task)) return task.done.length > 0;
   return task.done.includes(doneKey(task.kind, date));
 }
 
-/** `date` is the day or week it is for. For a one-time task, that is today. */
+/** `date` is the day or week it is for. For what is done once, that is today. */
 export function toggleDone(task: Task, date: Date): Task {
   const key = doneKey(task.kind, date);
-  if (task.kind === "once") return { ...task, done: task.done[0] ? [] : [key] };
+  if (isOneOff(task)) return { ...task, done: task.done[0] ? [] : [key] };
   return {
     ...task,
     done: task.done.includes(key)
@@ -122,6 +132,7 @@ export function createTask(
     description: "",
     day: null,
     date,
+    goal: null,
     start: null,
     end: null,
     done: [],
@@ -180,7 +191,11 @@ const DAYS_KEPT = 7;
  * Daily tasks by part of the day, weekly tasks by weekday, one-time tasks by
  * how soon they are. Empty groups are dropped.
  */
-export function groupTasks(tasks: Task[], kind: Kind, today: Date): Group[] {
+export function groupTasks(
+  tasks: Task[],
+  kind: ListKind,
+  today: Date,
+): Group[] {
   const keyIn = (days: number) =>
     toDateKey(
       new Date(today.getFullYear(), today.getMonth(), today.getDate() + days),
@@ -211,7 +226,7 @@ export function groupTasks(tasks: Task[], kind: Kind, today: Date): Group[] {
     return task.start < 17 * 60 ? "Afternoon" : "Evening";
   };
 
-  const order: Record<Kind, string[]> = {
+  const order: Record<ListKind, string[]> = {
     daily: ["Morning", "Afternoon", "Evening", "No time yet"],
     weekly: [...WEEK_ORDER.map((d) => DAY_NAMES[d]), "No day yet"],
     once: ["Today", "Tomorrow", "Later", "Done"],
@@ -249,9 +264,10 @@ export function isTask(value: unknown): value is Task {
     (isInt(t.start, 0, 1439) && isInt(t.end, 1, 1440) && t.end > t.start);
   return (
     typeof t.id === "string" &&
-    (t.kind === "once"
+    (t.kind === "once" || t.kind === "goal"
       ? typeof t.date === "string" && DATE_KEY.test(t.date)
       : (t.kind === "daily" || t.kind === "weekly") && t.date === null) &&
+    (t.goal === null || typeof t.goal === "string") &&
     typeof t.title === "string" &&
     typeof t.description === "string" &&
     (t.day === null || isInt(t.day, 0, 6)) &&
@@ -275,6 +291,7 @@ export function parseSaved(text: string): Task[] | null {
     // Tasks saved by earlier versions lack the fields that came later.
     const tasks = data.map((task, i) => ({
       date: null,
+      goal: null,
       changes: {},
       createdAt: new Date(i).toISOString(),
       ...task,

@@ -19,12 +19,14 @@ import {
   formatTime,
   fromDateKey,
   toDateKey,
-  type Kind,
+  type ListKind,
   type Task,
 } from "@/lib/tasks";
 import { Account } from "./account";
 import { CalendarGrid } from "./calendar-grid";
 import { Clock } from "./clock";
+import { GoalDetails } from "./goal-details";
+import { Goals } from "./goals";
 import { MonthView } from "./month-view";
 import { ScopeDialog } from "./scope-dialog";
 import { TaskDetails } from "./task-details";
@@ -45,7 +47,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "week", label: "Week" },
   { id: "month", label: "Month" },
 ];
-const KINDS: Kind[] = ["once", "daily", "weekly"];
+const KINDS: ListKind[] = ["once", "daily", "weekly"];
 const MORNING = 8 * 60;
 
 function titleFor(view: View, date: Date, today: Date): string {
@@ -72,16 +74,18 @@ export function TaskApp() {
   return (
     <Planner
       key={owner}
-      tasks={tasks}
+      saved={tasks}
       saveFailed={saveFailed}
       todayKey={todayKey}
     />
   );
 }
 
-type PlannerProps = { tasks: Task[]; saveFailed: boolean; todayKey: string };
+type PlannerProps = { saved: Task[]; saveFailed: boolean; todayKey: string };
 
-function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
+function Planner({ saved, saveFailed, todayKey }: PlannerProps) {
+  const goals = saved.filter((t) => t.kind === "goal");
+  const tasks = saved.filter((t) => t.kind !== "goal");
   const today = fromDateKey(todayKey);
   const [view, setView] = useState<View>("tasks");
   const [date, setDate] = useState(today);
@@ -100,7 +104,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
     return () => clearTimeout(timer);
   }, [undo]);
 
-  const selected = tasks.find((t) => t.id === selection?.id);
+  const selected = saved.find((t) => t.id === selection?.id);
 
   function show(nextView: View, nextDate: Date, minutes = MORNING) {
     setView(nextView);
@@ -223,7 +227,7 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
   }
 
   function remove(task: Task) {
-    const index = tasks.indexOf(task);
+    const index = saved.indexOf(task);
     updateTasks((all) => all.filter((t) => t.id !== task.id));
     setSelection(null);
     setUndo({
@@ -284,12 +288,22 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
       <main>
         {view === "tasks" && (
           <div className="lists">
+            <Goals
+              goals={goals}
+              tasks={tasks}
+              today={today}
+              selectedId={selection?.id ?? null}
+              onOpen={(goal) =>
+                setSelection({ id: goal.id, dateKey: todayKey })
+              }
+            />
             <TimeOverview today={today} />
             <div className="columns">
               {KINDS.map((kind) => (
                 <TaskList
                   key={kind}
                   kind={kind}
+                  goals={goals}
                   tasks={tasks}
                   today={today}
                   selectedId={selection?.id ?? null}
@@ -327,10 +341,22 @@ function Planner({ tasks, saveFailed, todayKey }: PlannerProps) {
             onOpenDay={openDay}
           />
         )}
-        {selected && selection && (
+        {selected?.kind === "goal" && (
+          <GoalDetails
+            key={selected.id}
+            goal={selected}
+            tasks={tasks.filter((t) => t.goal === selected.id)}
+            today={today}
+            onOpenTask={openOnCalendar}
+            onClose={closeDetails}
+            onDelete={() => remove(selected)}
+          />
+        )}
+        {selected && selected.kind !== "goal" && selection && (
           <TaskDetails
             key={`${selected.id} ${selection.dateKey} ${selection.edit}`}
             task={selected}
+            goals={goals}
             date={fromDateKey(selection.dateKey)}
             todayKey={todayKey}
             onCalendar={view !== "tasks"}

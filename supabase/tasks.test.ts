@@ -55,6 +55,7 @@ describe("rules", () => {
     ["a day that doesn't exist", "day = 7"],
     ["a one-time task without a date", "kind = 'once'"],
     ["a daily task with a date", "due_date = '2026-12-31'"],
+    ["a goal without a date", "kind = 'goal'"],
     ["an unknown kind", "kind = 'yearly'"],
   ])("refuses %s", async (_, change) => {
     await expect(

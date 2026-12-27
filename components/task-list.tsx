@@ -4,7 +4,6 @@ import { changeOn, isSkipped, withTimesFor } from "@/lib/occurrences";
 import { updateTasks } from "@/lib/task-store";
 import {
   DAY_NAMES,
-  LAST_DATE,
   TITLE_MAX,
   canPlanFor,
   createTask,
@@ -16,13 +15,17 @@ import {
   titlesFromText,
   toDateKey,
   toggleDone,
-  type Kind,
+  type ListKind,
   type Task,
 } from "@/lib/tasks";
 import { addDays } from "@/lib/calendar";
+import { DatePicker } from "./date-picker";
 import { ProgressRing } from "./progress-ring";
 
-const TEXT: Record<Kind, { heading: string; period: string; empty: string }> = {
+const TEXT: Record<
+  ListKind,
+  { heading: string; period: string; empty: string }
+> = {
   once: {
     heading: "One time",
     period: "today",
@@ -41,7 +44,8 @@ const TEXT: Record<Kind, { heading: string; period: string; empty: string }> = {
 };
 
 type Props = {
-  kind: Kind;
+  kind: ListKind;
+  goals: Task[];
   tasks: Task[];
   today: Date;
   selectedId: string | null;
@@ -53,6 +57,7 @@ type Props = {
 
 export function TaskList({
   kind,
+  goals,
   tasks,
   today,
   selectedId,
@@ -145,6 +150,7 @@ export function TaskList({
               <TaskRow
                 key={task.id}
                 task={task}
+                goal={goals.find((g) => g.id === task.goal)}
                 today={today}
                 selected={task.id === selectedId}
                 onToggle={() =>
@@ -166,46 +172,9 @@ export function TaskList({
   );
 }
 
-type DatePickerProps = {
-  today: Date;
-  value: string;
-  onChange: (dateKey: string) => void;
-};
-
-/** The day for the task being typed. Most are for today or tomorrow. */
-function DatePicker({ today, value, onChange }: DatePickerProps) {
-  const todayKey = toDateKey(today);
-  const quick = [
-    { label: "Today", key: todayKey },
-    { label: "Tomorrow", key: toDateKey(addDays(today, 1)) },
-  ];
-  return (
-    <div className="planned">
-      {quick.map(({ label, key }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-        >
-          {label}
-        </button>
-      ))}
-      <input
-        type="date"
-        aria-label="Date"
-        required
-        min={todayKey}
-        max={LAST_DATE}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  );
-}
-
 type RowProps = {
   task: Task;
+  goal: Task | undefined;
   today: Date;
   selected: boolean;
   onToggle: () => void;
@@ -217,7 +186,7 @@ type RowProps = {
 /** The time shown under a task, with what's different today or this week. */
 function timeText(task: Task, today: Date): string {
   if (task.kind === "once") return onceText(task, toDateKey(today));
-  const { period } = TEXT[task.kind];
+  const { period } = TEXT[task.kind === "weekly" ? "weekly" : "daily"];
   const now = withTimesFor(task, today);
   if (!now) return `Skipped ${period}`;
   if (now.start === null || now.end === null) return "Set a time";
@@ -250,6 +219,7 @@ function onceText(task: Task, todayKey: string): string {
 
 function TaskRow({
   task,
+  goal,
   today,
   selected,
   onToggle,
@@ -274,6 +244,7 @@ function TaskRow({
         <button className="open" onClick={onOpen}>
           <b>{task.title}</b>
           <small>{timeText(task, today)}</small>
+          {goal && <small className="for-goal">{goal.title}</small>}
         </button>
         {preview && (
           <button className="preview" onClick={onRead}>

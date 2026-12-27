@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { isScheduled } from "@/lib/calendar";
 import {
   changeOn,
@@ -27,15 +27,18 @@ import {
   type Task,
 } from "@/lib/tasks";
 import { TaskReader } from "./task-reader";
+import { useEscape } from "./use-escape";
 
 const HEADINGS: Record<Kind, string> = {
   once: "One-time task",
   daily: "Daily task",
   weekly: "Weekly task",
+  goal: "Goal",
 };
 
 type Props = {
   task: Task;
+  goals: Task[];
   /** The day or week that "Mark as done" applies to. */
   date: Date;
   todayKey: string;
@@ -63,6 +66,7 @@ type TimeDraft = {
 /** Every valid change saves as it is made, so there is no Save button. */
 export function TaskDetails({
   task,
+  goals,
   date,
   todayKey,
   onCalendar,
@@ -94,16 +98,8 @@ export function TaskDetails({
   const done = isDone(task, date);
   const times = readTimes(from, to);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      // An open dialog closes first.
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const goal = goals.find((g) => g.id === task.goal);
+  useEscape(onClose);
 
   function save(change: Partial<Task>) {
     updateTasks((all) =>
@@ -163,7 +159,7 @@ export function TaskDetails({
           <button onClick={() => setEditing(true)}>Edit</button>
           <button onClick={onClose}>Close</button>
         </div>
-        <TaskReader task={task} date={date} todayKey={todayKey} />
+        <TaskReader task={task} goal={goal} date={date} todayKey={todayKey} />
         {markDone}
         {!onCalendar && (
           <button className="wide" onClick={onShowOnCalendar}>
@@ -206,6 +202,22 @@ export function TaskDetails({
           onChange={(e) => save({ description: e.target.value })}
         />
       </label>
+      {goals.length > 0 && (
+        <label>
+          Goal
+          <select
+            value={goal?.id ?? ""}
+            onChange={(e) => save({ goal: e.target.value || null })}
+          >
+            <option value="">No goal</option>
+            {goals.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {canChangeOnce && (
         <fieldset className="scope">
           <legend>Change the time for</legend>

@@ -9,10 +9,15 @@ import {
   type Task,
 } from "@/lib/tasks";
 
-type Props = { task: Task; date: Date; todayKey: string };
+type Props = {
+  task: Task;
+  goal: Task | undefined;
+  date: Date;
+  todayKey: string;
+};
 
 /** The task as something to read. Editing is a separate step. */
-export function TaskReader({ task, date, todayKey }: Props) {
+export function TaskReader({ task, goal, date, todayKey }: Props) {
   const { parts, request } = useMemo(
     () => parseNotes(task.description),
     [task.description],
@@ -20,7 +25,10 @@ export function TaskReader({ task, date, todayKey }: Props) {
   return (
     <>
       <h2>{task.title}</h2>
-      <p className="when">{whenText(task, date, todayKey)}</p>
+      <p className="when">
+        {whenText(task, date, todayKey)}
+        {goal && <span className="for-goal">{goal.title}</span>}
+      </p>
       <div className="notes">
         {parts.map((part, i) => {
           if (part.type === "heading") return <h3 key={i}>{part.text}</h3>;
@@ -79,7 +87,7 @@ function Linked({ text }: { text: string }) {
   );
 }
 
-function whenText(task: Task, date: Date, todayKey: string): string {
+export function whenText(task: Task, date: Date, todayKey: string): string {
   const now = withTimesFor(task, date);
   let day = "Every day";
   if (task.kind === "weekly") {
